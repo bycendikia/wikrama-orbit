@@ -8,8 +8,6 @@ class LiveEventVote extends Model
 {
     /**
      * The table associated with the model.
-     * FLAT TABLE — NO FOREIGN KEYS, NO RELATIONS (Exam Compliance).
-     * All IDs are plain integer references, not FK constraints.
      */
     protected $table = 'live_event_votes';
 
@@ -22,4 +20,20 @@ class LiveEventVote extends Model
         'voter_username',
         'voter_name',
     ];
+
+    /**
+     * Parent live event of this ballot.
+     */
+    public function event()
+    {
+        return $this->belongsTo(LiveEvent::class, 'live_event_id');
+    }
+
+    /**
+     * Selected option for this ballot.
+     */
+    public function option()
+    {
+        return $this->belongsTo(LiveEventOption::class, 'option_id');
+    }
 }

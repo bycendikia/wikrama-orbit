@@ -10,7 +10,7 @@ use Carbon\Carbon;
 
 class KegiatanController extends Controller
 {
-    // ─────────────────────────────────────────────── INDEX ────
+    // Redirect warga users to aspirasi and load filtered proker plus next GDS duty.
 
     public function index(Request $request)
     {
@@ -70,7 +70,7 @@ class KegiatanController extends Controller
         ));
     }
 
-    // ──────────────────────────────────────────────── STORE ───
+    // Persist a new OSIS activity and sync completion timestamp when created as done.
 
     public function store(Request $request)
     {
@@ -108,7 +108,7 @@ class KegiatanController extends Controller
         return redirect('/dashboard')->with('success', 'Kegiatan / Proker berhasil ditambahkan!');
     }
 
-    // ───────────────────────────────────────────────── EDIT ───
+    // Show edit form for a single activity.
 
     public function edit($id)
     {
@@ -116,7 +116,7 @@ class KegiatanController extends Controller
         return view('dashboard.edit', compact('kegiatan'));
     }
 
-    // ─────────────────────────────────────────────── UPDATE ───
+    // Update activity fields and derive done_time from kanban_status.
 
     public function update(Request $request, $id)
     {
@@ -155,7 +155,7 @@ class KegiatanController extends Controller
         return redirect('/dashboard')->with('success', 'Data kegiatan berhasil diperbarui!');
     }
 
-    // ─────────────────────────────────────────── KANBAN QUICK UPDATE ─
+    // Quick-update kanban column and automatically mark 100% when moved to done.
 
     public function updateKanban(Request $request, $id)
     {
@@ -184,7 +184,7 @@ class KegiatanController extends Controller
         return back()->with('success', "Progress proker '{$kegiatan->title}' berhasil diperbarui!");
     }
 
-    // ─────────────────────────────────────────── TOGGLE STATUS ─
+    // Toggle between completed and in-progress states.
 
     public function toggleStatus($id)
     {
@@ -206,7 +206,7 @@ class KegiatanController extends Controller
         }
     }
 
-    // ─────────────────────────────────────────────── DESTROY ──
+    // Delete an activity record.
 
     public function destroy($id)
     {

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // ───────────────────────────────────────────── LOGIN ──────
+    // Login flow verifies username existence before password check to give field-specific feedback.
 
     public function showLogin()
     {
@@ -37,10 +37,14 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        if (Auth::user()->role === 'warga') {
+            return redirect('/aspirasi')->with('success', 'Selamat datang di WIKRAMA-ORBIT! Anda dapat menyampaikan aspirasi dan mengikuti Live Events.');
+        }
+
         return redirect('/dashboard')->with('success', 'Selamat datang di WIKRAMA-ORBIT.');
     }
 
-    // ─────────────────────────────────────────── REGISTER ─────
+    // Registration restricts self-signup accounts to the school domain and warga role.
 
     public function showRegister()
     {
@@ -72,7 +76,7 @@ class AuthController extends Controller
         return redirect('/login')->with('success', 'Registrasi berhasil, silakan login.');
     }
 
-    // ──────────────────────────────────────── CHANGE PASSWORD ──
+    // Password update requires verifying the current password before hashing the new one.
 
     public function showChangePassword()
     {
@@ -97,7 +101,7 @@ class AuthController extends Controller
         return redirect('/dashboard')->with('success', 'Password berhasil diperbarui!');
     }
 
-    // ──────────────────────────────────────────────── LOGOUT ───
+    // Logout invalidates the session and regenerates the CSRF token.
 
     public function logout(Request $request)
     {

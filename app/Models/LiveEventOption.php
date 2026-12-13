@@ -8,8 +8,6 @@ class LiveEventOption extends Model
 {
     /**
      * The table associated with the model.
-     * FLAT TABLE — NO FOREIGN KEYS, NO RELATIONS (Exam Compliance).
-     * live_event_id is a plain integer reference, not a FK constraint.
      */
     protected $table = 'live_event_options';
 
@@ -23,4 +21,20 @@ class LiveEventOption extends Model
         'deskripsi',
         'jumlah_suara',
     ];
+
+    /**
+     * Parent live event of this option.
+     */
+    public function event()
+    {
+        return $this->belongsTo(LiveEvent::class, 'live_event_id');
+    }
+
+    /**
+     * Vote records cast for this option.
+     */
+    public function votes()
+    {
+        return $this->hasMany(LiveEventVote::class, 'option_id');
+    }
 }

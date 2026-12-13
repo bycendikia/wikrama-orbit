@@ -8,8 +8,6 @@ class Keuangan extends Model
 {
     /**
      * The table associated with the model.
-     * FLAT TABLE — NO FOREIGN KEYS, NO RELATIONS (Exam Compliance).
-     * kegiatan_id is a plain integer reference, not a FK constraint.
      */
     protected $table = 'keuangan';
 
@@ -26,4 +24,12 @@ class Keuangan extends Model
         'bukti_foto',
         'dicatat_oleh',
     ];
+
+    /**
+     * Optional parent OSIS activity linked to this transaction.
+     */
+    public function kegiatan()
+    {
+        return $this->belongsTo(KegiatanOsis::class, 'kegiatan_id');
+    }
 }

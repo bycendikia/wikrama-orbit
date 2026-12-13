@@ -1,183 +1,347 @@
 @extends('layouts.app')
-@section('title', 'Pencatatan Pelanggaran GDS')
+@section('title', 'GDS SMK Wikrama Bogor')
 
 @section('content')
-<div class="max-w-3xl mx-auto px-4 py-8">
-    
-    {{-- Header --}}
-    <div class="flex items-center justify-between mb-6">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+
+    <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
+        <a href="/piket" class="inline-flex items-center min-h-[44px] px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900 font-medium text-sm shrink-0">Jadwal GDS</a>
+        <a href="/piket/absensi" class="inline-flex items-center min-h-[44px] px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900 font-medium text-sm shrink-0">Absensi GDS</a>
+        <a href="/piket/pelanggaran" class="inline-flex items-center min-h-[44px] px-4 border-b-2 border-[#00175c] text-[#00175c] font-semibold text-sm shrink-0">Pelanggaran Siswa</a>
+    </div>
+
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">Pencatatan Pelanggaran GDS</h1>
-            <p class="text-sm text-slate-500 mt-1">Catat pelanggaran siswa secara digital — cepat, jelas, dan terarsip otomatis</p>
+            <h1 class="text-2xl font-bold text-slate-900">Gerakan Disiplin Sekolah (GDS)</h1>
+            <p class="text-sm text-slate-600 mt-1">Pencatatan gerbang Piket OSIS dan monitoring tindak lanjut Kesiswaan.</p>
         </div>
-        <div class="text-right">
-            <span class="badge bg-blue-100 text-blue-800 text-sm py-1 px-3">{{ $pelanggaran_hari_ini ?? 0 }} pelanggaran hari ini</span>
+
+        <div class="inline-flex rounded-lg border border-slate-200 p-1 bg-slate-50 self-start md:self-auto" role="navigation" aria-label="Pemilih Mode GDS">
+            <a href="{{ route('pelanggaran.index', ['mode' => 'piket']) }}"
+               class="min-h-[44px] px-4 inline-flex items-center rounded-md text-sm font-semibold {{ $mode === 'piket' ? 'bg-[#00175c] text-white' : 'text-slate-700 hover:text-slate-900' }}">
+                Mode Piket OSIS
+            </a>
+            <a href="{{ route('pelanggaran.index', ['mode' => 'kesiswaan']) }}"
+               class="min-h-[44px] px-4 inline-flex items-center rounded-md text-sm font-semibold {{ $mode === 'kesiswaan' ? 'bg-[#00175c] text-white' : 'text-slate-700 hover:text-slate-900' }}">
+                Mode Kesiswaan
+            </a>
         </div>
     </div>
 
-    {{-- Filter & Action --}}
-    <div class="flex flex-col sm:flex-row gap-4 justify-between items-center mb-8">
-        <form method="GET" action="/piket/pelanggaran" class="w-full sm:w-auto">
-            <select name="filter_tanggal" class="form-input bg-white shadow-sm w-full sm:w-auto" onchange="this.form.submit()">
-                <option value="">Hari Ini</option>
-                @foreach($all_dates ?? [] as $date)
-                    <option value="{{ $date }}" {{ request('filter_tanggal') == $date ? 'selected' : '' }}>
-                        {{ \Carbon\Carbon::parse($date)->format('d M Y') }}
-                    </option>
-                @endforeach
-            </select>
-        </form>
+    @if($mode === 'piket')
+        @include('piket.partials.gds-piket-mode')
+    @else
+        @include('piket.partials.gds-kesiswaan-mode')
+    @endif
 
-        <button onclick="document.getElementById('modalPelanggaran').classList.remove('hidden')" class="w-full sm:w-auto btn-primary bg-blue-800 hover:bg-blue-900 text-white py-3 px-6 rounded-xl shadow-md text-base justify-center">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            Catat Pelanggaran Baru
-        </button>
-    </div>
-
-    {{-- Data Table --}}
-    <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-        @if(isset($pelanggaran) && count($pelanggaran) > 0)
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                        <tr>
-                            <th class="px-4 py-3">Jam</th>
-                            <th class="px-4 py-3">Nama Siswa</th>
-                            <th class="px-4 py-3">Kelas</th>
-                            <th class="px-4 py-3">Jenis Pelanggaran</th>
-                            <th class="px-4 py-3">Tingkat</th>
-                            <th class="px-4 py-3">Dicatat Oleh</th>
-                            <th class="px-4 py-3 text-center">Hapus</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200">
-                        @foreach($pelanggaran as $p)
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-4 py-3 text-slate-500">{{ \Carbon\Carbon::parse($p->created_at)->format('H:i') }}</td>
-                            <td class="px-4 py-3 font-medium text-slate-900">{{ $p->nama_siswa }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $p->kelas }}</td>
-                            <td class="px-4 py-3 text-slate-800">{{ $p->jenis_pelanggaran }}</td>
-                            <td class="px-4 py-3">
-                                @if(strtolower($p->tingkat_keparahan) == 'ringan')
-                                    <span class="badge bg-yellow-100 text-yellow-800">Ringan</span>
-                                @elseif(strtolower($p->tingkat_keparahan) == 'sedang')
-                                    <span class="badge bg-orange-100 text-orange-800">Sedang</span>
-                                @else
-                                    <span class="badge bg-red-100 text-red-800">Berat</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3 text-slate-500">{{ $p->dicatat_oleh }}</td>
-                            <td class="px-4 py-3 text-center">
-                                @if(in_array(Auth::user()->role, ['pembina', 'dewan_harian']))
-                                <form method="POST" action="/piket/pelanggaran/{{ $p->id }}" onsubmit="return confirm('Hapus data ini?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:text-red-700">
-                                        <svg class="w-5 h-5 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                    </button>
-                                </form>
-                                @endif
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @else
-            <div class="py-16 text-center">
-                <div class="text-4xl mb-4">🎉</div>
-                <p class="text-slate-600 font-medium text-lg">Tidak ada pelanggaran tercatat hari ini</p>
-                <p class="text-slate-400 text-sm mt-1">Terus pertahankan kedisiplinan!</p>
-            </div>
-        @endif
-    </div>
 </div>
 
-{{-- Modal --}}
-<div id="modalPelanggaran" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg my-8 relative">
-        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center sticky top-0 bg-white rounded-t-2xl z-10">
-            <h3 class="font-bold text-lg text-slate-900">Catat Pelanggaran</h3>
-            <button onclick="document.getElementById('modalPelanggaran').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
-        </div>
-        
-        <form method="POST" action="/piket/pelanggaran" class="p-6 space-y-5">
-            @csrf
-            
-            <div>
-                <label class="form-label font-bold text-slate-700">Nama Lengkap Siswa</label>
-                <input type="text" name="nama_siswa" class="form-input text-lg py-3" placeholder="Contoh: Budi Santoso" required>
-            </div>
-            
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="form-label font-bold text-slate-700">Kelas</label>
-                    <input type="text" name="kelas" class="form-input text-lg py-3" placeholder="X RPL 1" required>
-                </div>
-                <div>
-                    <label class="form-label font-bold text-slate-700">Jurusan</label>
-                    <select name="jurusan" class="form-input text-lg py-3" required>
-                        <option value="">Pilih Jurusan</option>
-                        <option value="RPL">RPL</option>
-                        <option value="TKJ">TKJ</option>
-                        <option value="DKV">DKV</option>
-                        <option value="OTKP">OTKP</option>
-                        <option value="BDP">BDP</option>
-                        <option value="Kuliner">Kuliner</option>
-                        <option value="Akuntansi">Akuntansi</option>
-                        <option value="Farmasi">Farmasi</option>
-                        <option value="Lain-lain">Lain-lain</option>
-                    </select>
-                </div>
-            </div>
-
-            <div>
-                <label class="form-label font-bold text-slate-700">Jenis Pelanggaran</label>
-                <select name="jenis_pelanggaran" class="form-input text-lg py-3" required>
-                    <option value="">Pilih Pelanggaran</option>
-                    @foreach($jenis_list ?? ['Atribut Tidak Lengkap', 'Terlambat Masuk', 'Tidak Membawa Tumbler', 'Tidak Memakai Sabuk', 'Rambut Tidak Rapi', 'Seragam Tidak Sesuai', 'Sepatu Tidak Sesuai', 'Membawa Barang Terlarang', 'HP di Sekolah (melanggar aturan)', 'Lain-lain'] as $jenis)
-                        <option value="{{ $jenis }}">{{ $jenis }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="form-label font-bold text-slate-700 mb-2">Tingkat Keparahan</label>
-                <div class="grid grid-cols-3 gap-3">
-                    <label class="cursor-pointer">
-                        <input type="radio" name="tingkat_keparahan" value="Ringan" class="peer sr-only" required>
-                        <div class="text-center py-3 rounded-xl border-2 border-slate-200 peer-checked:border-yellow-500 peer-checked:bg-yellow-50 text-slate-600 peer-checked:text-yellow-700 font-bold transition-all">
-                            Ringan
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="tingkat_keparahan" value="Sedang" class="peer sr-only">
-                        <div class="text-center py-3 rounded-xl border-2 border-slate-200 peer-checked:border-orange-500 peer-checked:bg-orange-50 text-slate-600 peer-checked:text-orange-700 font-bold transition-all">
-                            Sedang
-                        </div>
-                    </label>
-                    <label class="cursor-pointer">
-                        <input type="radio" name="tingkat_keparahan" value="Berat" class="peer sr-only">
-                        <div class="text-center py-3 rounded-xl border-2 border-slate-200 peer-checked:border-red-500 peer-checked:bg-red-50 text-slate-600 peer-checked:text-red-700 font-bold transition-all">
-                            Berat
-                        </div>
-                    </label>
-                </div>
-            </div>
-
-            <div>
-                <label class="form-label font-bold text-slate-700">Keterangan Tambahan (Opsional)</label>
-                <textarea name="keterangan_tambahan" class="form-input" rows="2" placeholder="Detail spesifik pelanggaran..."></textarea>
-            </div>
-
-            <div class="pt-4 sticky bottom-0 bg-white pb-2">
-                <button type="submit" class="w-full btn-primary bg-blue-800 hover:bg-blue-900 py-4 text-lg justify-center rounded-xl shadow-lg">
-                    Simpan Pelanggaran
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
+@include('piket.partials.gds-modals')
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let webcamStream = null;
+    let searchTimeout = null;
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const sevCtx = document.getElementById('pelanggaranSeverityChart');
+        if (sevCtx && typeof Chart !== 'undefined') {
+            new Chart(sevCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ringan', 'Sedang', 'Berat'],
+                    datasets: [{
+                        data: [
+                            {{ (int) ($chartSeverity['ringan'] ?? 0) }},
+                            {{ (int) ($chartSeverity['sedang'] ?? 0) }},
+                            {{ (int) ($chartSeverity['berat'] ?? 0) }}
+                        ],
+                        backgroundColor: ['#facc15', '#fb923c', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+    });
+
+    // Live WIB Clock
+    function updateGdsClock() {
+        const el = document.getElementById('gdsLiveClock');
+        if (!el) return;
+        const now = new Date();
+        const wib = new Intl.DateTimeFormat('id-ID', {
+            timeZone: 'Asia/Jakarta',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).format(now);
+        el.textContent = wib.replace(/\./g, ':') + ' WIB';
+    }
+    setInterval(updateGdsClock, 1000);
+    updateGdsClock();
+
+    // Piket OSIS sub-tabs
+    function switchPiketSubtab(tab) {
+        const inputPanel = document.getElementById('piketPanelInput');
+        const historyPanel = document.getElementById('piketPanelHistory');
+        const btnInput = document.getElementById('tabBtnPiketInput');
+        const btnHistory = document.getElementById('tabBtnPiketHistory');
+        if (!inputPanel || !historyPanel) return;
+
+        const isInput = tab === 'input';
+        inputPanel.classList.toggle('hidden', !isInput);
+        historyPanel.classList.toggle('hidden', isInput);
+
+        btnInput.className = isInput
+            ? 'min-h-[44px] px-4 rounded-lg text-sm font-semibold bg-[#00175c] text-white'
+            : 'min-h-[44px] px-4 rounded-lg text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+        btnHistory.className = !isInput
+            ? 'min-h-[44px] px-4 rounded-lg text-sm font-semibold bg-[#00175c] text-white'
+            : 'min-h-[44px] px-4 rounded-lg text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+    }
+
+    // Student Autocomplete
+    const searchInput = document.getElementById('studentSearchInput');
+    const autocompleteList = document.getElementById('studentAutocompleteList');
+
+    if (searchInput && autocompleteList) {
+        searchInput.addEventListener('input', function () {
+            const q = this.value.trim();
+            clearTimeout(searchTimeout);
+            if (q.length < 2) {
+                autocompleteList.classList.add('hidden');
+                autocompleteList.innerHTML = '';
+                return;
+            }
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const res = await fetch(`{{ route('pelanggaran.students.search') }}?q=${encodeURIComponent(q)}`);
+                    const students = await res.json();
+                    if (!Array.isArray(students) || students.length === 0) {
+                        autocompleteList.innerHTML = '<div class="px-4 py-3 text-xs text-slate-500">Siswa tidak ditemukan. Gunakan tombol + Tambah Siswa Cepat.</div>';
+                    } else {
+                        autocompleteList.innerHTML = students.map(s => `
+                            <button type="button"
+                                    onclick='selectStudent(${JSON.stringify(s)})'
+                                    class="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center justify-between gap-2 min-h-[44px]">
+                                <span>
+                                    <span class="block text-sm font-semibold text-slate-900">${escapeHtml(s.nama)}</span>
+                                    <span class="block text-xs text-slate-500">NIS ${escapeHtml(s.nis)} &bull; ${escapeHtml(s.rombel)}</span>
+                                </span>
+                                <span class="text-xs font-semibold text-[#00175c] shrink-0">${escapeHtml(s.rayon_nama)}</span>
+                            </button>
+                        `).join('');
+                    }
+                    autocompleteList.classList.remove('hidden');
+                } catch (e) {
+                    autocompleteList.classList.add('hidden');
+                }
+            }, 220);
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!searchInput.contains(e.target) && !autocompleteList.contains(e.target)) {
+                autocompleteList.classList.add('hidden');
+            }
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, m => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+    }
+
+    function selectStudent(s) {
+        document.getElementById('selected_student_id').value = s.id || '';
+        document.getElementById('selected_nis').value = s.nis || '';
+        document.getElementById('selected_nama_siswa').value = s.nama || '';
+        document.getElementById('selected_rombel').value = s.rombel || '';
+        document.getElementById('selected_rayon').value = s.rayon_nama || '';
+
+        const initials = (s.nama || '--').split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('');
+        document.getElementById('selectedStudentInitials').textContent = initials || '--';
+        document.getElementById('selectedStudentName').textContent = s.nama;
+        document.getElementById('selectedStudentMeta').textContent = `NIS ${s.nis} | ${s.rombel} | Rayon ${s.rayon_nama}`;
+
+        document.getElementById('selectedStudentCard').classList.remove('hidden');
+        document.getElementById('manualStudentFallback').classList.add('hidden');
+        if (autocompleteList) autocompleteList.classList.add('hidden');
+        if (searchInput) searchInput.value = s.nama;
+    }
+
+    function clearSelectedStudent() {
+        document.getElementById('selected_student_id').value = '';
+        document.getElementById('selected_nis').value = '';
+        document.getElementById('selected_nama_siswa').value = '';
+        document.getElementById('selected_rombel').value = '';
+        document.getElementById('selected_rayon').value = '';
+        document.getElementById('selectedStudentCard').classList.add('hidden');
+        document.getElementById('manualStudentFallback').classList.remove('hidden');
+        if (searchInput) {
+            searchInput.value = '';
+            searchInput.focus();
+        }
+    }
+
+    function syncManualStudent() {
+        if (document.getElementById('selected_student_id').value) return;
+        document.getElementById('selected_nama_siswa').value = document.getElementById('manual_nama_siswa').value;
+        document.getElementById('selected_rombel').value = document.getElementById('manual_rombel').value;
+        document.getElementById('selected_rayon').value = document.getElementById('manual_rayon').value;
+    }
+
+    async function submitQuickAddStudent(e) {
+        e.preventDefault();
+        const errEl = document.getElementById('quickAddError');
+        const btn = document.getElementById('qaSubmitBtn');
+        errEl.classList.add('hidden');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`{{ route('pelanggaran.students.quick-add') }}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({
+                    nis: document.getElementById('qa_nis').value,
+                    nama: document.getElementById('qa_nama').value,
+                    jk: document.getElementById('qa_jk').value,
+                    rombel: document.getElementById('qa_rombel').value,
+                    rayon_nama: document.getElementById('qa_rayon').value,
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                const msg = data.message || 'Gagal menambahkan siswa. Periksa NIS atau isian lain.';
+                errEl.textContent = msg;
+                errEl.classList.remove('hidden');
+            } else {
+                selectStudent(data.student);
+                document.getElementById('quickAddStudentForm').reset();
+                closeWoModal('modalQuickAddStudent');
+            }
+        } catch (err) {
+            errEl.textContent = 'Terjadi kesalahan jaringan.';
+            errEl.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    // Late minutes stepper
+    function toggleLateMinutesBox(checked) {
+        const box = document.getElementById('lateMinutesBox');
+        if (box) box.classList.toggle('hidden', !checked);
+    }
+
+    function adjustLateMinutes(delta) {
+        const input = document.getElementById('menit_keterlambatan');
+        if (!input) return;
+        const val = Math.max(0, (parseInt(input.value || '0', 10) || 0) + delta);
+        input.value = val;
+    }
+
+    function setLateMinutes(val) {
+        const input = document.getElementById('menit_keterlambatan');
+        if (input) input.value = val;
+    }
+
+    // Photo Evidence (Mobile Camera + Laptop Webcam)
+    function previewFilePhoto(input) {
+        if (!input.files || !input.files[0]) return;
+        stopWebcam();
+        document.getElementById('foto_base64_input').value = '';
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            document.getElementById('photoPreviewImg').src = e.target.result;
+            document.getElementById('photoPreviewBox').classList.remove('hidden');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    async function startWebcam() {
+        const box = document.getElementById('webcamBox');
+        const video = document.getElementById('webcamVideo');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            alert('Browser tidak mendukung akses webcam.');
+            return;
+        }
+        try {
+            webcamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            video.srcObject = webcamStream;
+            box.classList.remove('hidden');
+        } catch (e) {
+            alert('Tidak dapat mengakses kamera/webcam. Pastikan izin kamera aktif.');
+        }
+    }
+
+    function captureWebcam() {
+        const video = document.getElementById('webcamVideo');
+        const canvas = document.getElementById('webcamCanvas');
+        if (!video.videoWidth) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        document.getElementById('foto_base64_input').value = dataUrl;
+        document.getElementById('foto_file_input').value = '';
+        document.getElementById('photoPreviewImg').src = dataUrl;
+        document.getElementById('photoPreviewBox').classList.remove('hidden');
+        stopWebcam();
+    }
+
+    function stopWebcam() {
+        if (webcamStream) {
+            webcamStream.getTracks().forEach(t => t.stop());
+            webcamStream = null;
+        }
+        document.getElementById('webcamBox')?.classList.add('hidden');
+    }
+
+    function clearPhotoEvidence() {
+        document.getElementById('foto_file_input').value = '';
+        document.getElementById('foto_base64_input').value = '';
+        document.getElementById('photoPreviewImg').src = '';
+        document.getElementById('photoPreviewBox').classList.add('hidden');
+    }
+
+    // Kesiswaan Modals
+    function openPhotoZoom(url, studentName) {
+        document.getElementById('modalPhotoZoomTitle').textContent = 'Foto Bukti: ' + studentName;
+        document.getElementById('photoZoomImg').src = url;
+        openWoModal('modalPhotoZoom');
+    }
+
+    function openFollowUpModal(id, name, status, catatan) {
+        document.getElementById('followUpForm').action = `/piket/pelanggaran/${id}/status`;
+        document.getElementById('followUpStudentName').textContent = name;
+        document.getElementById('fu_status').value = status || 'Menunggu';
+        document.getElementById('fu_catatan').value = catatan || '';
+        openWoModal('modalFollowUp');
+    }
+
+    function openEditRayonModal(id, nama, ps, wa) {
+        document.getElementById('editRayonForm').action = `/piket/pelanggaran/rayons/${id}`;
+        document.getElementById('editRayonName').textContent = 'Rayon ' + nama;
+        document.getElementById('er_ps').value = ps;
+        document.getElementById('er_wa').value = wa;
+        openWoModal('modalEditRayon');
+    }
+
+    function toggleCustomDateRange(val) {
+        const box = document.getElementById('customDateRangeBox');
+        if (box) box.classList.toggle('hidden', val !== 'kustom');
+    }
+</script>
+@endpush

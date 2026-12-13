@@ -2,117 +2,71 @@
 @section('title', 'Jadwal Piket GDS')
 
 @section('content')
-<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
 
-    <div class="bg-blue-50 border-l-4 border-blue-800 p-4 mb-6 rounded-r-lg">
-        <p class="text-sm text-blue-800 font-medium">Halaman ini hanya dapat diakses oleh Anggota OSIS-MPR yang telah login.</p>
-    </div>
-
-    <div class="flex border-b border-slate-200 mb-8">
-        <a href="/piket" class="px-4 py-2 border-b-2 border-blue-800 text-blue-800 font-semibold text-sm">Jadwal GDS</a>
+    <div class="flex border-b border-slate-200 gap-2 overflow-x-auto">
+        <a href="/piket" class="inline-flex items-center min-h-[44px] px-4 border-b-2 border-[#00175c] text-[#00175c] font-semibold text-sm shrink-0">Jadwal GDS</a>
         @if(in_array(Auth::user()->role, ['pembina','dewan_penasihat','mpr','dewan_harian','koordinator_bidang']))
-        <a href="/piket/absensi" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm">Absensi GDS</a>
-        <a href="/piket/pelanggaran" class="px-4 py-2 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-medium text-sm">Pelanggaran Siswa</a>
+            <a href="/piket/absensi" class="inline-flex items-center min-h-[44px] px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900 font-medium text-sm shrink-0">Absensi GDS</a>
+            <a href="/piket/pelanggaran" class="inline-flex items-center min-h-[44px] px-4 border-b-2 border-transparent text-slate-600 hover:text-slate-900 font-medium text-sm shrink-0">Pelanggaran Siswa</a>
         @endif
     </div>
-    {{-- ── Page Header ── --}}
-    <div class="flex items-center justify-between mb-8 flex-wrap gap-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:#1E3A8A;">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                </svg>
-            </div>
-            <div>
-                <h1 class="text-2xl font-bold text-slate-900">Jadwal Piket GDS</h1>
-                <p class="text-sm text-slate-500 mt-0.5">Penugasan Gerakan Disiplin Siswa (GDS) pagi di gerbang masuk SMKS Wikrama Bogor.</p>
-            </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Jadwal Piket GDS</h1>
+            <p class="text-sm text-slate-600 mt-1">Penugasan pagi tim Gerakan Disiplin Siswa.</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
             @auth
-                <a href="/piket/my-schedule" class="btn-primary" style="background:#0F172A;">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                    Lihat Jadwal Piketku
-                </a>
+                <a href="/piket/my-schedule" class="btn-secondary">Jadwal Piketku</a>
 
-                @if(in_array(Auth::user()->role, ['dewan_harian', 'pembina', 'dewan_penasihat']))
-                    <button onclick="document.getElementById('uploadModal').classList.remove('hidden')"
-                            class="btn-primary">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                        </svg>
-                        Upload Jadwal (CSV)
-                    </button>
+                @if($canManagePiket ?? false)
+                    <button type="button" onclick="openWoModal('uploadModal')" class="btn-secondary">Upload CSV</button>
+                    <button type="button" onclick="openWoModal('modalTambahJadwal')" class="btn-primary">Tambah Jadwal</button>
                 @endif
             @endauth
         </div>
     </div>
 
-    {{-- ── Today's Piket ── --}}
-    <div class="mb-8">
+    <div class="border-y border-slate-200 py-6 space-y-3">
+        <h2 class="text-sm font-bold text-slate-900">Petugas hari ini ({{ $today->isoFormat('dddd, D MMMM Y') }})</h2>
         @if(isset($piket_hari_ini) && $piket_hari_ini->count() > 0)
-            <div class="bg-gradient-to-r from-navy to-navy-dark text-white rounded-2xl p-6 shadow-lg" style="background:linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);">
-                <div class="flex items-center gap-2 mb-3">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <p class="text-xs font-bold text-blue-200 uppercase tracking-widest">
-                        Petugas Piket GDS Hari Ini &bull; {{ $today->isoFormat('dddd, D MMMM Y') }}
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 mt-3">
-                    @foreach($piket_hari_ini as $item)
-                        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-3.5 flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-full bg-white/20 text-white font-bold flex items-center justify-center shrink-0">
-                                {{ strtoupper(substr($item->nama_petugas, 0, 1)) }}
-                            </div>
-                            <div class="min-w-0">
-                                <p class="text-sm font-bold text-white truncate">{{ $item->nama_petugas }}</p>
-                                <p class="text-xs text-blue-200 truncate">{{ $item->jabatan_petugas ?? 'Petugas GDS' }} &bull; Shift {{ $item->shift }}</p>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-2">
+                @foreach($piket_hari_ini as $item)
+                    <div class="border border-slate-200 rounded-lg p-4">
+                        <p class="text-sm font-bold text-slate-900">{{ $item->nama_petugas }}</p>
+                        <p class="text-xs text-slate-600 mt-1">{{ $item->jabatan_petugas ?? 'Petugas GDS' }} &bull; Shift {{ $item->shift }}</p>
+                    </div>
+                @endforeach
             </div>
         @else
-            <div class="bg-slate-100 border border-slate-200 rounded-2xl p-5 flex items-center gap-4">
-                <div class="w-10 h-10 rounded-xl bg-slate-200 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
-                    </svg>
-                </div>
-                <div>
-                    <p class="text-sm font-semibold text-slate-700">Tidak ada piket terjadwal untuk hari ini</p>
-                    <p class="text-xs text-slate-500 mt-0.5">{{ $today->isoFormat('dddd, D MMMM Y') }}</p>
-                </div>
-            </div>
+            <p class="text-sm text-slate-500">Tidak ada jadwal piket hari ini.</p>
         @endif
     </div>
 
-    {{-- ── Weekly Schedule Table ── --}}
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-8">
-        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div class="space-y-4">
+        <div class="flex items-center justify-between">
             <h2 class="text-base font-bold text-slate-900">Jadwal Minggu Ini</h2>
-            <span class="text-xs text-slate-400">{{ isset($jadwal) ? $jadwal->count() : 0 }} giliran petugas</span>
+            <span class="text-xs text-slate-500">{{ isset($jadwal) ? $jadwal->count() : 0 }} jadwal</span>
         </div>
 
         @if(isset($jadwal) && $jadwal->count() > 0)
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
+            <div class="overflow-x-auto border-t border-slate-200">
+                <table class="w-full text-sm text-left">
                     <thead>
-                        <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 text-xs font-semibold uppercase tracking-wider text-left">
-                            <th class="px-6 py-3.5">Hari</th>
-                            <th class="px-6 py-3.5">Tanggal</th>
-                            <th class="px-6 py-3.5">Nama Petugas</th>
-                            <th class="px-6 py-3.5">Jabatan / Sekbid</th>
-                            <th class="px-6 py-3.5">Shift</th>
-                            <th class="px-6 py-3.5">Jobdesk</th>
-                            <th class="px-6 py-3.5">Penempatan</th>
+                        <tr class="border-b border-slate-200 text-slate-600 text-xs font-semibold">
+                            <th class="py-3.5 pr-4">Hari</th>
+                            <th class="py-3.5 px-4">Tanggal</th>
+                            <th class="py-3.5 px-4">Petugas</th>
+                            <th class="py-3.5 px-4">Jabatan</th>
+                            <th class="py-3.5 px-4">Shift</th>
+                            <th class="py-3.5 px-4">Jobdesk</th>
+                            <th class="py-3.5 px-4">Penempatan</th>
+                            @if($canManagePiket ?? false)
+                                <th class="py-3.5 pl-4 text-right">Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -120,40 +74,53 @@
                             @php
                                 $isToday = \Carbon\Carbon::parse($j->tanggal)->isToday();
                             @endphp
-                            <tr class="{{ $isToday ? 'bg-amber-50/50 font-medium' : 'hover:bg-slate-50' }} transition-colors">
-                                <td class="px-6 py-3.5 font-bold {{ $isToday ? 'text-amber-900' : 'text-slate-900' }}">
+                            <tr>
+                                <td class="py-3.5 pr-4 font-semibold text-slate-900">
                                     {{ $j->hari ?? \Carbon\Carbon::parse($j->tanggal)->isoFormat('dddd') }}
                                     @if($isToday)
-                                        <span class="badge bg-red-100 text-red-700 text-xs ml-1">Hari Ini</span>
+                                        <span class="text-xs font-semibold text-[#00175c]">(Hari ini)</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-3.5 text-slate-600 text-xs">
-                                    {{ \Carbon\Carbon::parse($j->tanggal)->format('d M Y') }}
-                                </td>
-                                <td class="px-6 py-3.5 font-semibold text-slate-900">{{ $j->nama_petugas }}</td>
-                                <td class="px-6 py-3.5 text-slate-600 text-xs">{{ $j->jabatan_petugas ?? 'Petugas GDS' }}</td>
-                                <td class="px-6 py-3.5">
-                                    <span class="badge bg-slate-100 text-slate-700 text-xs">
-                                        Shift {{ $j->shift ?? 'Pagi' }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-3.5 text-slate-600 text-xs">{{ $j->jobdesk ?? '-' }}</td>
-                                <td class="px-6 py-3.5 text-slate-600 text-xs">{{ $j->penempatan ?? '-' }}</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-xs">{{ \Carbon\Carbon::parse($j->tanggal)->format('d M Y') }}</td>
+                                <td class="py-3.5 px-4 font-medium text-slate-900">{{ $j->nama_petugas }}</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-xs">{{ $j->jabatan_petugas ?? 'Petugas GDS' }}</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-xs">{{ $j->shift ?? 'Pagi' }}</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-xs">{{ $j->jobdesk ?? '-' }}</td>
+                                <td class="py-3.5 px-4 text-slate-600 text-xs">{{ $j->penempatan ?? '-' }}</td>
+                                @if($canManagePiket ?? false)
+                                    <td class="py-3.5 pl-4 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button type="button"
+                                                    onclick='openEditJadwalModal(@json($j))'
+                                                    class="btn-secondary px-3 text-xs">
+                                                Edit
+                                            </button>
+                                            <form method="POST" action="{{ route('piket.destroy', $j->id) }}" onsubmit="return confirm('Hapus jadwal piket {{ addslashes($j->nama_petugas) }}?');" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit"
+                                                        aria-label="Hapus jadwal {{ $j->nama_petugas }}"
+                                                        class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-red-600 hover:text-red-800">
+                                                    <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                @endif
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
         @else
-            <div class="p-12 text-center">
-                <svg class="w-10 h-10 text-slate-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                </svg>
-                <p class="text-sm text-slate-500 font-medium">Jadwal piket minggu ini belum diunggah</p>
+            <div class="py-12 text-center space-y-3 border-t border-slate-200">
+                <p class="text-sm text-slate-600">Jadwal minggu ini belum tersedia.</p>
                 @auth
-                    @if(in_array(Auth::user()->role, ['dewan_harian', 'pembina', 'dewan_penasihat']))
-                        <p class="text-xs text-slate-400 mt-1">Gunakan tombol "Upload Jadwal (CSV)" di atas untuk mengunggah berkas jadwal.</p>
+                    @if($canManagePiket ?? false)
+                        <div class="flex justify-center gap-3">
+                            <button type="button" onclick="openWoModal('uploadModal')" class="btn-secondary">Upload CSV</button>
+                            <button type="button" onclick="openWoModal('modalTambahJadwal')" class="btn-primary">Tambah Jadwal</button>
+                        </div>
                     @endif
                 @endauth
             </div>
@@ -162,46 +129,159 @@
 
 </div>
 
-{{-- ── Upload CSV Modal ── --}}
 @auth
-    @if(in_array(Auth::user()->role, ['dewan_harian', 'pembina', 'dewan_penasihat']))
-        <div id="uploadModal"
-             class="hidden fixed inset-0 z-50 flex items-center justify-center px-4"
-             style="background: rgba(15,23,42,0.5);">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-                <div class="flex items-center justify-between mb-5">
-                    <h3 class="text-base font-bold text-slate-900">Upload Jadwal Piket (CSV)</h3>
-                    <button onclick="document.getElementById('uploadModal').classList.add('hidden')"
-                            class="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors">
-                        &times;
+    @if($canManagePiket ?? false)
+        <datalist id="pengurusNamaList">
+            @foreach($pengurusList ?? [] as $p)
+                <option value="{{ $p->name }}">{{ $p->jabatan }}</option>
+            @endforeach
+        </datalist>
+
+        {{-- Modal Tambah Jadwal --}}
+        <div id="modalTambahJadwal" role="dialog" aria-modal="true" aria-labelledby="modalTambahJadwalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="absolute inset-0 bg-slate-900/40" onclick="closeWoModal('modalTambahJadwal')"></div>
+            <div class="relative bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <h2 id="modalTambahJadwalTitle" class="text-base font-bold text-slate-900">Tambah Jadwal Piket GDS</h2>
+                    <button type="button" onclick="closeWoModal('modalTambahJadwal')" aria-label="Tutup modal tambah jadwal" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900">
+                        <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ route('piket.store') }}" class="space-y-4">
+                    @csrf
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="add_tanggal">Tanggal</label>
+                            <input id="add_tanggal" name="tanggal" type="date" value="{{ $today->toDateString() }}" class="form-input" required>
+                        </div>
+                        <div>
+                            <label class="form-label" for="add_shift">Shift</label>
+                            <select id="add_shift" name="shift" class="form-input" required>
+                                <option value="Pagi">Pagi</option>
+                                <option value="Sore">Sore</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="add_nama_petugas">Nama Petugas</label>
+                        <input id="add_nama_petugas" name="nama_petugas" type="text" list="pengurusNamaList" class="form-input" placeholder="Pilih atau ketik nama petugas" required>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="add_jabatan">Jabatan / Divisi</label>
+                            <input id="add_jabatan" name="jabatan_petugas" type="text" class="form-input" placeholder="Contoh: Sekbid 5 / MPR / DH">
+                        </div>
+                        <div>
+                            <label class="form-label" for="add_bidang">Bidang (0 jika DH/MPR)</label>
+                            <input id="add_bidang" name="bidang_petugas" type="number" min="0" max="10" value="0" class="form-input">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="add_jobdesk">Jobdesk</label>
+                            <input id="add_jobdesk" name="jobdesk" type="text" class="form-input" placeholder="Contoh: Tas / Atribut / SIM">
+                        </div>
+                        <div>
+                            <label class="form-label" for="add_penempatan">Penempatan</label>
+                            <input id="add_penempatan" name="penempatan" type="text" class="form-input" placeholder="Depan / Belakang / Parkiran">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                        <button type="button" onclick="closeWoModal('modalTambahJadwal')" class="btn-secondary">Batal</button>
+                        <button type="submit" class="btn-primary">Simpan Jadwal</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Modal Edit Jadwal --}}
+        <div id="modalEditJadwal" role="dialog" aria-modal="true" aria-labelledby="modalEditJadwalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="absolute inset-0 bg-slate-900/40" onclick="closeWoModal('modalEditJadwal')"></div>
+            <div class="relative bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <h2 id="modalEditJadwalTitle" class="text-base font-bold text-slate-900">Edit Jadwal Piket GDS</h2>
+                    <button type="button" onclick="closeWoModal('modalEditJadwal')" aria-label="Tutup modal edit jadwal" class="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900">
+                        <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form id="editJadwalForm" method="POST" action="" class="space-y-4">
+                    @csrf
+                    @method('PUT')
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="edit_tanggal">Tanggal</label>
+                            <input id="edit_tanggal" name="tanggal" type="date" class="form-input" required>
+                        </div>
+                        <div>
+                            <label class="form-label" for="edit_shift">Shift</label>
+                            <select id="edit_shift" name="shift" class="form-input" required>
+                                <option value="Pagi">Pagi</option>
+                                <option value="Sore">Sore</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label" for="edit_nama_petugas">Nama Petugas</label>
+                        <input id="edit_nama_petugas" name="nama_petugas" type="text" list="pengurusNamaList" class="form-input" required>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="edit_jabatan">Jabatan / Divisi</label>
+                            <input id="edit_jabatan" name="jabatan_petugas" type="text" class="form-input">
+                        </div>
+                        <div>
+                            <label class="form-label" for="edit_bidang">Bidang (0 jika DH/MPR)</label>
+                            <input id="edit_bidang" name="bidang_petugas" type="number" min="0" max="10" class="form-input">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="form-label" for="edit_jobdesk">Jobdesk</label>
+                            <input id="edit_jobdesk" name="jobdesk" type="text" class="form-input">
+                        </div>
+                        <div>
+                            <label class="form-label" for="edit_penempatan">Penempatan</label>
+                            <input id="edit_penempatan" name="penempatan" type="text" class="form-input">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                        <button type="button" onclick="closeWoModal('modalEditJadwal')" class="btn-secondary">Batal</button>
+                        <button type="submit" class="btn-primary">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {{-- Modal Upload CSV --}}
+        <div id="uploadModal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle" class="hidden fixed inset-0 z-50 flex items-center justify-center px-4">
+            <div class="absolute inset-0 bg-slate-900/40" onclick="closeWoModal('uploadModal')"></div>
+            <div class="relative bg-white border border-slate-200 rounded-xl w-full max-w-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 id="uploadModalTitle" class="text-base font-bold text-slate-900">Upload Jadwal CSV</h2>
+                    <button type="button"
+                            onclick="closeWoModal('uploadModal')"
+                            aria-label="Tutup modal upload jadwal"
+                            class="min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-500 hover:text-slate-900">
+                        <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
                 </div>
 
                 <form method="POST" action="/piket/upload" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <div>
-                        <label class="form-label" for="csv_file">Pilih Berkas CSV <span class="text-red-500">*</span></label>
-                        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain"
-                               class="form-input" required>
+                        <label class="form-label" for="csv_file">File CSV</label>
+                        <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv,text/plain" class="form-input" required>
                     </div>
 
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-600 leading-relaxed">
-                        <p class="font-bold text-slate-700 mb-1">Format Kolom CSV (Baris 1 = Header):</p>
-                        <code class="text-navy bg-white border border-slate-200 px-1 py-0.5 rounded block mb-1">
-                            tanggal, hari, nama_petugas, jabatan_petugas, bidang_petugas, shift
-                        </code>
-                        <p class="text-slate-500">Contoh isi: <code>2026-09-29, Selasa, Ketua OSIS 2, Dewan Harian, 0, Pagi</code></p>
-                    </div>
+                    <p class="text-xs text-slate-600">
+                        Kolom: <code>tanggal, hari, nama_petugas, jabatan_petugas, bidang_petugas, shift</code>
+                    </p>
 
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button"
-                                onclick="document.getElementById('uploadModal').classList.add('hidden')"
-                                class="px-4 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                            Batal
-                        </button>
-                        <button type="submit" class="btn-primary text-xs px-4 py-2">
-                            Mulai Impor CSV
-                        </button>
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+                        <button type="button" onclick="closeWoModal('uploadModal')" class="btn-secondary">Batal</button>
+                        <button type="submit" class="btn-primary">Upload</button>
                     </div>
                 </form>
             </div>
@@ -209,3 +289,19 @@
     @endif
 @endauth
 @endsection
+
+@push('scripts')
+<script>
+    function openEditJadwalModal(item) {
+        document.getElementById('editJadwalForm').action = `/piket/${item.id}`;
+        document.getElementById('edit_tanggal').value = (item.tanggal || '').substring(0, 10);
+        document.getElementById('edit_shift').value = item.shift || 'Pagi';
+        document.getElementById('edit_nama_petugas').value = item.nama_petugas || '';
+        document.getElementById('edit_jabatan').value = item.jabatan_petugas || '';
+        document.getElementById('edit_bidang').value = item.bidang_petugas ?? 0;
+        document.getElementById('edit_jobdesk').value = item.jobdesk || '';
+        document.getElementById('edit_penempatan').value = item.penempatan || '';
+        openWoModal('modalEditJadwal');
+    }
+</script>
+@endpush

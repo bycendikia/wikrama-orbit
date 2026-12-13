@@ -41,4 +41,12 @@ class KegiatanOsis extends Model
         'persentase_selesai'  => 'integer',
         'bidang_pic'          => 'integer',
     ];
+
+    /**
+     * Financial transactions associated with this activity.
+     */
+    public function keuangan()
+    {
+        return $this->hasMany(Keuangan::class, 'kegiatan_id');
+    }
 }

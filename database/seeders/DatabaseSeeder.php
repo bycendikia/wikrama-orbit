@@ -29,145 +29,9 @@ class DatabaseSeeder extends Seeder
         $password = Hash::make('password123');
 
         // ─────────────────────────────────────────────────────────
-        // 1. USERS & STRUKTUR ORGANISASI OSIS-MPR
+        // 1. USERS & STRUKTUR ORGANISASI OSIS-MPR (OM 29, OM 30, OM 31)
         // ─────────────────────────────────────────────────────────
-
-        // A. Pembina OSIS
-        User::create([
-            'name'      => 'Pak Rizal',
-            'username'  => 'rizal',
-            'email'     => 'rizal@smkwikrama.sch.id',
-            'password'  => $password,
-            'role'      => 'pembina',
-            'jabatan'   => 'Pembina OSIS',
-            'bidang'    => 0,
-            'angkatan'  => '2024/2025',
-            'is_aktif'  => 1,
-            'periode'   => '2024/2025',
-        ]);
-
-        // B. Dewan Penasihat
-        User::create([
-            'name'      => 'Kak Andi Pratama',
-            'username'  => 'andi',
-            'email'     => 'andi@smkwikrama.sch.id',
-            'password'  => $password,
-            'role'      => 'dewan_penasihat',
-            'jabatan'   => 'Ketua Dewan Penasihat',
-            'bidang'    => 0,
-            'angkatan'  => '2023/2024',
-            'is_aktif'  => 1,
-            'periode'   => '2024/2025',
-        ]);
-
-        // C. Majelis Perwakilan Rakyat (MPR)
-        User::create([
-            'name'      => 'Ketua MPR Wikrama',
-            'username'  => 'ktmpr',
-            'email'     => 'mpr@smkwikrama.sch.id',
-            'password'  => $password,
-            'role'      => 'mpr',
-            'jabatan'   => 'Ketua MPR',
-            'bidang'    => 0,
-            'angkatan'  => '2024/2025',
-            'is_aktif'  => 1,
-            'periode'   => '2024/2025',
-        ]);
-
-        // D. Dewan Harian (DH) — 9 Jabatan Lengkap
-        $dewanHarianData = [
-            ['name' => 'Fathan Al-Ghifari',  'username' => 'ketum',   'email' => 'ketum@smkwikrama.sch.id',   'jabatan' => 'Ketua Umum'],
-            ['name' => 'Rafi Ahmad Fauzan',  'username' => 'ketua1',  'email' => 'ketua1@smkwikrama.sch.id',  'jabatan' => 'Ketua 1'],
-            ['name' => 'Ketua OSIS 2',       'username' => 'ketua2',  'email' => 'ketua2@smkwikrama.sch.id',  'jabatan' => 'Ketua 2'],
-            ['name' => 'Salma Nuraini',      'username' => 'sekum',   'email' => 'sekum@smkwikrama.sch.id',   'jabatan' => 'Sekretaris Umum'],
-            ['name' => 'Dinda Prameswari',   'username' => 'sek1',    'email' => 'sek1@smkwikrama.sch.id',    'jabatan' => 'Sekretaris 1'],
-            ['name' => 'Annisa Rahmawati',   'username' => 'sek2',    'email' => 'sek2@smkwikrama.sch.id',    'jabatan' => 'Sekretaris 2'],
-            ['name' => 'Zahra Amelia',       'username' => 'bendum',  'email' => 'bendum@smkwikrama.sch.id',  'jabatan' => 'Bendahara Umum'],
-            ['name' => 'Nabila Putri',       'username' => 'ben1',    'email' => 'ben1@smkwikrama.sch.id',    'jabatan' => 'Bendahara 1'],
-            ['name' => 'Farhan Maulana',     'username' => 'ben2',    'email' => 'ben2@smkwikrama.sch.id',    'jabatan' => 'Bendahara 2'],
-        ];
-
-        foreach ($dewanHarianData as $dh) {
-            User::create([
-                'name'      => $dh['name'],
-                'username'  => $dh['username'],
-                'email'     => $dh['email'],
-                'password'  => $password,
-                'role'      => 'dewan_harian',
-                'jabatan'   => $dh['jabatan'],
-                'bidang'    => 0,
-                'angkatan'  => '2024/2025',
-                'is_aktif'  => 1,
-                'periode'   => '2024/2025',
-            ]);
-        }
-
-        // E. Koordinator Seksi Bidang 1 s/d 10
-        $koorbidData = [
-            1  => ['name' => 'Muhammad Ihsan',    'username' => 'korbid1',  'email' => 'korbid1@smkwikrama.sch.id'],
-            2  => ['name' => 'Bintang Ramadhan',   'username' => 'korbid2',  'email' => 'korbid2@smkwikrama.sch.id'],
-            3  => ['name' => 'Aldo Wiratama',      'username' => 'korbid3',  'email' => 'korbid3@smkwikrama.sch.id'],
-            4  => ['name' => 'Koorbid Empat',      'username' => 'korbid4',  'email' => 'korbid4@smkwikrama.sch.id'],
-            5  => ['name' => 'Bima Sakti',         'username' => 'korbid5',  'email' => 'korbid5@smkwikrama.sch.id'],
-            6  => ['name' => 'Clara Shinta',       'username' => 'korbid6',  'email' => 'korbid6@smkwikrama.sch.id'],
-            7  => ['name' => 'David Santoso',      'username' => 'korbid7',  'email' => 'korbid7@smkwikrama.sch.id'],
-            8  => ['name' => 'Gita Gutawa',        'username' => 'korbid8',  'email' => 'korbid8@smkwikrama.sch.id'],
-            9  => ['name' => 'Haikal Kamil',       'username' => 'korbid9',  'email' => 'korbid9@smkwikrama.sch.id'],
-            10 => ['name' => 'Jessica Mila',       'username' => 'korbid10', 'email' => 'korbid10@smkwikrama.sch.id'],
-        ];
-
-        foreach ($koorbidData as $bid => $k) {
-            User::create([
-                'name'      => $k['name'],
-                'username'  => $k['username'],
-                'email'     => $k['email'],
-                'password'  => $password,
-                'role'      => 'koordinator_bidang',
-                'jabatan'   => 'Koordinator Bidang ' . $bid,
-                'bidang'    => $bid,
-                'angkatan'  => '2024/2025',
-                'is_aktif'  => 1,
-                'periode'   => '2024/2025',
-            ]);
-        }
-
-        // F. Akun Warga Wikrama (Untuk Testing Register & Aspirasi)
-        User::create([
-            'name'      => 'Siswa Warga Wikrama',
-            'username'  => 'warga1',
-            'email'     => 'warga1@smkwikrama.sch.id',
-            'password'  => $password,
-            'role'      => 'warga',
-            'jabatan'   => null,
-            'bidang'    => 0,
-            'angkatan'  => '2024/2025',
-            'is_aktif'  => 1,
-            'periode'   => null,
-        ]);
-
-        // G. Arsip Kepengurusan Terdahulu (is_aktif = 0)
-        $arsipData = [
-            ['name' => 'Kak Dimas Ardiansyah', 'username' => 'dimas',  'email' => 'dimas@smkwikrama.sch.id',  'role' => 'dewan_harian', 'jabatan' => 'Ketua Umum', 'periode' => '2023/2024', 'angkatan' => '2023/2024'],
-            ['name' => 'Kak Sarah Salsabila',  'username' => 'sarah',  'email' => 'sarah@smkwikrama.sch.id',  'role' => 'dewan_harian', 'jabatan' => 'Sekretaris Umum', 'periode' => '2023/2024', 'angkatan' => '2023/2024'],
-            ['name' => 'Kak Fajar Nugraha',    'username' => 'fajar',  'email' => 'fajar@smkwikrama.sch.id',  'role' => 'mpr',          'jabatan' => 'Ketua MPR', 'periode' => '2023/2024', 'angkatan' => '2023/2024'],
-            ['name' => 'Kak Reza Aditya',      'username' => 'reza',   'email' => 'reza@smkwikrama.sch.id',   'role' => 'dewan_harian', 'jabatan' => 'Ketua Umum', 'periode' => '2022/2023', 'angkatan' => '2022/2023'],
-            ['name' => 'Kak Tiara Andini',     'username' => 'tiara',  'email' => 'tiara@smkwikrama.sch.id',  'role' => 'dewan_harian', 'jabatan' => 'Bendahara Umum', 'periode' => '2022/2023', 'angkatan' => '2022/2023'],
-        ];
-
-        foreach ($arsipData as $a) {
-            User::create([
-                'name'      => $a['name'],
-                'username'  => $a['username'],
-                'email'     => $a['email'],
-                'password'  => $password,
-                'role'      => $a['role'],
-                'jabatan'   => $a['jabatan'],
-                'bidang'    => 0,
-                'angkatan'  => $a['angkatan'],
-                'is_aktif'  => 0,
-                'periode'   => $a['periode'],
-            ]);
-        }
+        $this->call(OmMembersSeeder::class);
 
         // ─────────────────────────────────────────────────────────
         // 2. KEGIATAN OSIS DENGAN FITUR KANBAN & PROGRESS
@@ -421,7 +285,7 @@ class DatabaseSeeder extends Seeder
         // 6. KAS & KEUANGAN OSIS
         // ─────────────────────────────────────────────────────────
         Keuangan::create([
-            'kegiatan_id'    => 0,
+            'kegiatan_id'    => null,
             'judul_kegiatan' => 'Sponsorship Mitra Industri untuk Dies Natalis',
             'jenis'          => 'pemasukan',
             'kategori'       => 'Sponsorship',
@@ -432,7 +296,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Keuangan::create([
-            'kegiatan_id'    => 0,
+            'kegiatan_id'    => null,
             'judul_kegiatan' => 'Iuran Kas Bulanan Pengurus OSIS & MPR Periode September',
             'jenis'          => 'pemasukan',
             'kategori'       => 'Iuran Kas',
@@ -619,5 +483,7 @@ class DatabaseSeeder extends Seeder
             'dicatat_oleh'        => 'Kiran Nanda Malika Putri',
             'jabatan_pencatat'    => 'MPR',
         ]);
+
+        $this->call(GdsSeeder::class);
     }
 }

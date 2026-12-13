@@ -1,82 +1,617 @@
 <?php
+
 namespace App\Http\Controllers;
+
+use App\Exports\GdsStudentsExport;
+use App\Exports\PelanggaranGdsExport;
+use App\Models\GdsRayon;
+use App\Models\GdsSetting;
+use App\Models\GdsStudent;
 use App\Models\PelanggaranGds;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Database\Seeders\GdsSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 
 class PelanggaranGdsController extends Controller
 {
-    private $jenisPelanggaran = [
-        'Atribut Tidak Lengkap',
-        'Terlambat Masuk',
-        'Tidak Membawa Tumbler',
-        'Tidak Memakai Sabuk',
-        'Rambut Tidak Rapi',
-        'Seragam Tidak Sesuai',
-        'Sepatu Tidak Sesuai',
-        'Membawa Barang Terlarang',
-        'HP di Sekolah (melanggar aturan)',
-        'Lain-lain',
+    public const VIOLATION_CATEGORIES = [
+        'Keterlambatan' => [
+            'Terlambat Masuk Gerbang',
+        ],
+        'Kelengkapan Atribut Seragam' => [
+            'Tanpa Name Tag',
+            'Name Tag Palsu / Pinjam',
+            'Tanpa Dasi Wikrama',
+            'Tanpa Sabuk Wikrama',
+            'Kaos Kaki Tak Sesuai',
+            'Sepatu Bukan Hitam Polos',
+            'Baju Seragam Dikeluarkan',
+        ],
+        'Kerapian Fisik' => [
+            'Rambut Putra Tak Standar',
+            'Jilbab Tak Sesuai Standar',
+            'Kuku Panjang / Kutek',
+            'Make-up / Aksesoris Berlebih',
+        ],
+        'Bawaan Terlarang / Pelanggaran Berat' => [
+            'Rokok / Vape',
+            'Senjata Tajam / Bahaya',
+            'Barang Non-Pelajaran',
+        ],
     ];
 
-    private function checkAccess() {
-        $allowed = ['pembina','dewan_penasihat','mpr','dewan_harian','koordinator_bidang'];
-        if (!Auth::check() || !in_array(Auth::user()->role, $allowed)) abort(403);
-    }
-
-    public function index()
+    public function index(Request $request)
     {
-        $this->checkAccess();
-        $filter_tanggal = request('filter_tanggal', request('tanggal', Carbon::today()->toDateString()));
-        $pelanggaran = PelanggaranGds::where('tanggal', $filter_tanggal)
+        GdsSeeder::ensureDefaults();
+
+        $mode = in_array($request->query('mode'), ['piket', 'kesiswaan'], true)
+            ? $request->query('mode')
+            : 'piket';
+        $kesiswaanTab = in_array($request->query('tab'), ['rekap', 'siswa', 'pengaturan'], true)
+            ? $request->query('tab')
+            : 'rekap';
+
+        $today = Carbon::today()->toDateString();
+        $todayHistory = PelanggaranGds::whereDate('tanggal', $today)
             ->orderBy('jam', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
 
-        // MySQL safe: distinct tanggal without conflicting order by
-        $all_dates = PelanggaranGds::distinct()
+        $rayons = GdsRayon::withCount('students')->orderBy('nama')->get();
+        $rayonWaMap = $rayons->keyBy('nama');
+        $jamMasuk = GdsSetting::getValue('jam_masuk', '07:00');
+        $isUnlocked = (bool) session('gds_kesiswaan_unlocked', false);
+
+        $filterTanggal = $request->has('filter_tanggal')
+            ? $request->query('filter_tanggal')
+            : $today;
+        $filterRayon = $request->query('filter_rayon', '');
+        $filterKategori = $request->query('filter_kategori', '');
+        $filterStatus = $request->query('filter_status', '');
+        $filterSearch = trim((string) $request->query('filter_search', ''));
+
+        $pelanggaran = PelanggaranGds::query()
+            ->when($filterTanggal !== '' && $filterTanggal !== null, fn ($q) => $q->whereDate('tanggal', $filterTanggal))
+            ->when($filterRayon !== '', fn ($q) => $q->where('rayon', $filterRayon))
+            ->when($filterKategori !== '', fn ($q) => $q->where('kategori', 'like', '%' . $filterKategori . '%'))
+            ->when($filterStatus !== '', fn ($q) => $q->where('status', $filterStatus))
+            ->when($filterSearch !== '', function ($q) use ($filterSearch) {
+                $s = '%' . $filterSearch . '%';
+                $q->where(function ($sub) use ($s) {
+                    $sub->where('nama_siswa', 'like', $s)
+                        ->orWhere('nis', 'like', $s)
+                        ->orWhere('rombel', 'like', $s)
+                        ->orWhere('kelas', 'like', $s);
+                });
+            })
             ->orderBy('tanggal', 'desc')
-            ->limit(30)
-            ->pluck('tanggal');
+            ->orderBy('jam', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
 
-        $pelanggaran_hari_ini = PelanggaranGds::where('tanggal', Carbon::today()->toDateString())->count();
-        $jenis_list = $this->jenisPelanggaran;
+        $statsToday = [
+            'total' => $todayHistory->count(),
+            'terlambat' => $todayHistory->filter(fn ($r) => str_contains((string) $r->kategori, 'Keterlambatan') || str_contains((string) $r->jenis_pelanggaran, 'Terlambat') || $r->menit_keterlambatan > 0)->count(),
+            'atribut' => $todayHistory->filter(fn ($r) => str_contains((string) $r->kategori, 'Atribut') || str_contains((string) $r->jenis_pelanggaran, 'Atribut'))->count(),
+            'kerapian' => $todayHistory->filter(fn ($r) => str_contains((string) $r->kategori, 'Kerapian') || str_contains((string) $r->jenis_pelanggaran, 'Rambut'))->count(),
+        ];
 
-        return view('piket.pelanggaran', compact('pelanggaran', 'filter_tanggal', 'all_dates', 'jenis_list', 'pelanggaran_hari_ini'));
+        $studentSearch = trim((string) $request->query('student_search', ''));
+        $students = GdsStudent::query()
+            ->when($studentSearch !== '', function ($q) use ($studentSearch) {
+                $s = '%' . $studentSearch . '%';
+                $q->where('nama', 'like', $s)
+                    ->orWhere('nis', 'like', $s)
+                    ->orWhere('rombel', 'like', $s)
+                    ->orWhere('rayon_nama', 'like', $s);
+            })
+            ->orderBy('rombel')
+            ->orderBy('nama')
+            ->limit(200)
+            ->get();
+
+        return view('piket.pelanggaran', [
+            'mode' => $mode,
+            'kesiswaanTab' => $kesiswaanTab,
+            'isUnlocked' => $isUnlocked,
+            'categories' => self::VIOLATION_CATEGORIES,
+            'todayHistory' => $todayHistory,
+            'pelanggaran_hari_ini' => $todayHistory->count(),
+            'pelanggaran' => $pelanggaran,
+            'statsToday' => $statsToday,
+            'chartSeverity' => [
+                'ringan' => PelanggaranGds::where('tingkat_keparahan', 'ringan')->count(),
+                'sedang' => PelanggaranGds::where('tingkat_keparahan', 'sedang')->count(),
+                'berat' => PelanggaranGds::where('tingkat_keparahan', 'berat')->count(),
+            ],
+            'rayons' => $rayons,
+            'rayonWaMap' => $rayonWaMap,
+            'students' => $students,
+            'studentSearch' => $studentSearch,
+            'jamMasuk' => $jamMasuk,
+            'filter_tanggal' => $filterTanggal,
+            'filter_rayon' => $filterRayon,
+            'filter_kategori' => $filterKategori,
+            'filter_status' => $filterStatus,
+            'filter_search' => $filterSearch,
+        ]);
+    }
+
+    public function searchStudents(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return response()->json([]);
+        }
+
+        $students = GdsStudent::where('nama', 'like', '%' . $q . '%')
+            ->orWhere('nis', 'like', '%' . $q . '%')
+            ->orderBy('nama')
+            ->limit(15)
+            ->get(['id', 'nis', 'nama', 'jk', 'rombel', 'rayon_id', 'rayon_nama']);
+
+        return response()->json($students);
+    }
+
+    public function quickAddStudent(Request $request)
+    {
+        $validated = $request->validate([
+            'nis' => 'required|string|max:30|unique:gds_students,nis',
+            'nama' => 'required|string|min:2|max:150',
+            'jk' => 'required|in:L,P',
+            'rombel' => 'required|string|max:50',
+            'rayon_nama' => 'required|string|max:100',
+        ]);
+
+        $rayon = GdsRayon::where('nama', $validated['rayon_nama'])->first();
+        $student = GdsStudent::create([
+            'nis' => $validated['nis'],
+            'nama' => $validated['nama'],
+            'jk' => $validated['jk'],
+            'rombel' => strtoupper($validated['rombel']),
+            'rayon_id' => $rayon?->id,
+            'rayon_nama' => $validated['rayon_nama'],
+        ]);
+
+        return response()->json([
+            'status' => 'ok',
+            'student' => $student,
+        ], 201);
     }
 
     public function store(Request $request)
     {
-        $this->checkAccess();
+        $jenisInput = $request->input('jenis_pelanggaran');
+
         $request->validate([
-            'nama_siswa'          => 'required|string|min:2',
-            'kelas'               => 'required|string',
-            'jurusan'             => 'nullable|string',
-            'jenis_pelanggaran'   => 'required|string',
-            'keterangan_tambahan' => 'nullable|string',
-            'tingkat_keparahan'   => 'required|in:ringan,sedang,berat,Ringan,Sedang,Berat',
+            'nama_siswa' => 'required|string|min:2|max:150',
+            'kelas' => 'nullable|string|max:50',
+            'rombel' => 'nullable|string|max:50',
+            'nis' => 'nullable|string|max:30',
+            'rayon' => 'nullable|string|max:100',
+            'student_id' => 'nullable|integer|exists:gds_students,id',
+            'jenis_pelanggaran' => 'required',
+            'menit_keterlambatan' => 'nullable|integer|min:0|max:600',
+            'keterangan_tambahan' => 'nullable|string|max:1000',
+            'petugas_osis' => 'nullable|string|max:100',
+            'tingkat_keparahan' => 'nullable|in:ringan,sedang,berat,Ringan,Sedang,Berat',
+            'foto_file' => 'nullable|image|max:5120',
+            'foto_base64' => 'nullable|string',
         ]);
+
+        $jenisList = is_array($jenisInput)
+            ? array_values(array_filter(array_map('trim', $jenisInput)))
+            : [trim((string) $jenisInput)];
+
+        if (count($jenisList) === 0) {
+            return back()->withErrors(['jenis_pelanggaran' => 'Pilih minimal satu jenis pelanggaran.'])->withInput();
+        }
+
+        $matchedCategories = [];
+        foreach (self::VIOLATION_CATEGORIES as $catName => $items) {
+            foreach ($jenisList as $item) {
+                if (in_array($item, $items, true)) {
+                    $matchedCategories[$catName] = true;
+                }
+            }
+        }
+        $kategoriString = count($matchedCategories) > 0
+            ? implode(', ', array_keys($matchedCategories))
+            : 'Umum';
+
+        $severity = $request->input('tingkat_keparahan');
+        if (!$severity) {
+            if (isset($matchedCategories['Bawaan Terlarang / Pelanggaran Berat'])) {
+                $severity = 'berat';
+            } elseif (isset($matchedCategories['Kerapian Fisik']) || (int) $request->input('menit_keterlambatan', 0) > 15) {
+                $severity = 'sedang';
+            } else {
+                $severity = 'ringan';
+            }
+        }
+
+        $fotoFilename = $this->handleEvidenceUpload($request);
+        $rombel = $request->input('rombel') ?: $request->input('kelas') ?: '-';
+        $petugas = trim((string) $request->input('petugas_osis')) ?: Auth::user()->name;
 
         PelanggaranGds::create([
-            'tanggal'             => Carbon::today()->toDateString(),
-            'jam'                 => Carbon::now()->format('H:i:s'),
-            'nama_siswa'          => $request->nama_siswa,
-            'kelas'               => $request->kelas,
-            'jurusan'             => $request->jurusan,
-            'jenis_pelanggaran'   => $request->jenis_pelanggaran,
-            'keterangan_tambahan' => $request->keterangan_tambahan,
-            'tingkat_keparahan'   => strtolower($request->tingkat_keparahan),
-            'dicatat_oleh'        => Auth::user()->name,
-            'jabatan_pencatat'    => Auth::user()->jabatan,
+            'student_id' => $request->input('student_id') ?: null,
+            'nis' => $request->input('nis') ?: null,
+            'tanggal' => Carbon::today()->toDateString(),
+            'jam' => Carbon::now()->format('H:i:s'),
+            'nama_siswa' => $request->input('nama_siswa'),
+            'kelas' => $rombel,
+            'rombel' => $rombel,
+            'rayon' => $request->input('rayon') ?: null,
+            'jurusan' => $request->input('jurusan') ?: null,
+            'kategori' => $kategoriString,
+            'jenis_pelanggaran' => implode(', ', $jenisList),
+            'menit_keterlambatan' => in_array('Terlambat Masuk Gerbang', $jenisList, true)
+                ? (int) $request->input('menit_keterlambatan', 0)
+                : 0,
+            'foto_bukti' => $fotoFilename,
+            'keterangan_tambahan' => $request->input('keterangan_tambahan'),
+            'tingkat_keparahan' => strtolower($severity),
+            'dicatat_oleh' => $petugas,
+            'petugas_osis' => $petugas,
+            'jabatan_pencatat' => Auth::user()->jabatan,
+            'status' => 'Menunggu',
         ]);
 
-        return back()->with('success', 'Pelanggaran berhasil dicatat!');
+        return redirect()->route('pelanggaran.index', ['mode' => 'piket'])
+            ->with('success', 'Pelanggaran siswa ' . $request->input('nama_siswa') . ' berhasil dicatat.');
+    }
+
+    public function showBukti(string $filename)
+    {
+        $safe = basename($filename);
+        $path = 'gds-bukti/' . $safe;
+        if (!Storage::disk('public')->exists($path)) {
+            abort(404);
+        }
+
+        return response()->file(Storage::disk('public')->path($path));
+    }
+
+    public function verifyPin(Request $request)
+    {
+        GdsSeeder::ensureDefaults();
+
+        $request->validate([
+            'pin' => 'required|string|max:20',
+        ]);
+
+        if (!GdsSetting::verifyPin($request->input('pin'))) {
+            return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan'])
+                ->with('error', 'PIN Kesiswaan tidak valid.');
+        }
+
+        session(['gds_kesiswaan_unlocked' => true]);
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan'])
+            ->with('success', 'Akses Mode Kesiswaan berhasil dibuka.');
+    }
+
+    public function lockPin()
+    {
+        session()->forget('gds_kesiswaan_unlocked');
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'piket'])
+            ->with('success', 'Panel Kesiswaan dikunci kembali.');
+    }
+
+    public function updateStatus(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:Menunggu,Dalam Pembinaan,Selesai',
+            'catatan_kesiswaan' => 'nullable|string|max:1000',
+        ]);
+
+        $record = PelanggaranGds::findOrFail($id);
+        $record->update([
+            'status' => $validated['status'],
+            'catatan_kesiswaan' => $validated['catatan_kesiswaan'] ?? $record->catatan_kesiswaan,
+        ]);
+
+        return back()->with('success', 'Status pembinaan untuk ' . $record->nama_siswa . ' diperbarui.');
     }
 
     public function destroy($id)
     {
-        $this->checkAccess();
-        PelanggaranGds::findOrFail($id)->delete();
+        $record = PelanggaranGds::findOrFail($id);
+        if ($record->foto_bukti) {
+            Storage::disk('public')->delete('gds-bukti/' . basename($record->foto_bukti));
+        }
+        $record->delete();
+
         return back()->with('success', 'Data pelanggaran dihapus.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $filters = $this->resolveExportFilters($request);
+
+        return Excel::download(
+            new PelanggaranGdsExport($filters),
+            'rekap-pelanggaran-gds-' . now()->format('Y-m-d') . '.xlsx'
+        );
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $filters = $this->resolveExportFilters($request);
+        $pelanggaran = $this->queryFilteredViolations($filters);
+
+        $pdf = Pdf::loadView('piket.pelanggaran-pdf', [
+            'pelanggaran' => $pelanggaran,
+            'filter_tanggal' => $filters['tanggal_mulai'] ?: null,
+            'filter_rayon' => $filters['rayon'] ?: null,
+            'periode_label' => $this->buildPeriodLabel($filters),
+            'is_print_mode' => false,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('form-gds-01-' . now()->format('Y-m-d') . '.pdf');
+    }
+
+    public function printBeritaAcara(Request $request)
+    {
+        $filters = $this->resolveExportFilters($request);
+        $pelanggaran = $this->queryFilteredViolations($filters);
+
+        return view('piket.pelanggaran-pdf', [
+            'pelanggaran' => $pelanggaran,
+            'filter_tanggal' => $filters['tanggal_mulai'] ?: null,
+            'filter_rayon' => $filters['rayon'] ?: null,
+            'periode_label' => $this->buildPeriodLabel($filters),
+            'is_print_mode' => true,
+        ]);
+    }
+
+    public function storeStudent(Request $request)
+    {
+        $validated = $request->validate([
+            'nis' => 'required|string|max:30|unique:gds_students,nis',
+            'nama' => 'required|string|min:2|max:150',
+            'jk' => 'required|in:L,P',
+            'rombel' => 'required|string|max:50',
+            'rayon_nama' => 'required|string|max:100',
+        ]);
+
+        $rayon = GdsRayon::where('nama', $validated['rayon_nama'])->first();
+        GdsStudent::create([
+            'nis' => $validated['nis'],
+            'nama' => $validated['nama'],
+            'jk' => $validated['jk'],
+            'rombel' => strtoupper($validated['rombel']),
+            'rayon_id' => $rayon?->id,
+            'rayon_nama' => $validated['rayon_nama'],
+        ]);
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan', 'tab' => 'siswa'])
+            ->with('success', 'Data siswa ' . $validated['nama'] . ' berhasil ditambahkan.');
+    }
+
+    public function destroyStudent($id)
+    {
+        $student = GdsStudent::findOrFail($id);
+        $student->delete();
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan', 'tab' => 'siswa'])
+            ->with('success', 'Data siswa dihapus.');
+    }
+
+    public function downloadStudentTemplateCsv()
+    {
+        $csv = "NIS,Nama,JK,Rombel,Rayon\n"
+            . "12309901,Contoh Siswa Pertama,L,PPLG X-1,Tajur 1\n"
+            . "12309902,Contoh Siswa Kedua,P,DKV X-2,Sukasari 1\n";
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-siswa-gds.csv"',
+        ]);
+    }
+
+    public function importStudentsCsv(Request $request)
+    {
+        $request->validate([
+            'csv_file' => 'required|file|mimes:csv,txt|max:2048',
+        ]);
+
+        $handle = fopen($request->file('csv_file')->getRealPath(), 'r');
+        if (!$handle) {
+            return back()->with('error', 'File CSV tidak dapat dibaca.');
+        }
+
+        $rayonMap = GdsRayon::pluck('id', 'nama')->toArray();
+        $imported = 0;
+        $rowNum = 0;
+
+        while (($row = fgetcsv($handle, 1000, ',')) !== false) {
+            $rowNum++;
+            if ($rowNum === 1 && isset($row[0]) && stripos(trim($row[0]), 'nis') !== false) {
+                continue;
+            }
+            if (count($row) < 5) {
+                continue;
+            }
+
+            $nis = trim($row[0]);
+            $nama = trim($row[1]);
+            $jk = strtoupper(trim($row[2])) === 'P' ? 'P' : 'L';
+            $rombel = strtoupper(trim($row[3]));
+            $rayonNama = trim($row[4]);
+
+            if ($nis === '' || $nama === '' || $rombel === '' || $rayonNama === '') {
+                continue;
+            }
+
+            GdsStudent::updateOrCreate(
+                ['nis' => $nis],
+                [
+                    'nama' => $nama,
+                    'jk' => $jk,
+                    'rombel' => $rombel,
+                    'rayon_id' => $rayonMap[$rayonNama] ?? null,
+                    'rayon_nama' => $rayonNama,
+                ]
+            );
+            $imported++;
+        }
+
+        fclose($handle);
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan', 'tab' => 'siswa'])
+            ->with('success', $imported . ' data siswa berhasil diimpor dari CSV.');
+    }
+
+    public function exportStudentsExcel()
+    {
+        return Excel::download(
+            new GdsStudentsExport(),
+            'database-siswa-gds-' . now()->format('Y-m-d') . '.xlsx'
+        );
+    }
+
+    public function updateRayon(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'pembimbing_siswa' => 'required|string|max:150',
+            'no_wa_pembimbing' => 'required|string|max:30',
+        ]);
+
+        $rayon = GdsRayon::findOrFail($id);
+        $cleanWa = preg_replace('/[^0-9]/', '', $validated['no_wa_pembimbing']);
+        if (str_starts_with($cleanWa, '0')) {
+            $cleanWa = '62' . substr($cleanWa, 1);
+        }
+
+        $rayon->update([
+            'pembimbing_siswa' => $validated['pembimbing_siswa'],
+            'no_wa_pembimbing' => $cleanWa,
+        ]);
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan', 'tab' => 'siswa'])
+            ->with('success', 'Kontak PS untuk rayon ' . $rayon->nama . ' diperbarui.');
+    }
+
+    public function updateSettings(Request $request)
+    {
+        GdsSeeder::ensureDefaults();
+
+        $request->validate([
+            'jam_masuk' => 'required|date_format:H:i',
+            'old_pin' => 'nullable|string|max:20',
+            'new_pin' => 'nullable|string|min:4|max:20|confirmed',
+        ]);
+
+        GdsSetting::setValue('jam_masuk', $request->input('jam_masuk'));
+
+        if ($request->filled('new_pin')) {
+            $oldPin = (string) $request->input('old_pin', '');
+            if (!GdsSetting::verifyPin($oldPin)) {
+                return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan', 'tab' => 'pengaturan'])
+                    ->with('error', 'PIN lama tidak sesuai.');
+            }
+            GdsSetting::setValue('pin_kesiswaan', Hash::make($request->input('new_pin')));
+        }
+
+        return redirect()->route('pelanggaran.index', ['mode' => 'kesiswaan', 'tab' => 'pengaturan'])
+            ->with('success', 'Pengaturan GDS berhasil disimpan.');
+    }
+
+    private function handleEvidenceUpload(Request $request): ?string
+    {
+        if ($request->hasFile('foto_file')) {
+            $file = $request->file('foto_file');
+            $filename = 'gds_' . now()->format('Ymd_His') . '_' . Str::random(6) . '.' . $file->getClientOriginalExtension();
+            $file->storeAs('gds-bukti', $filename, 'public');
+            return $filename;
+        }
+
+        $base64 = $request->input('foto_base64');
+        if ($base64 && preg_match('/^data:image\/(png|jpe?g|webp);base64,(.+)$/i', $base64, $matches)) {
+            $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+            $binary = base64_decode($matches[2], true);
+            if ($binary !== false && strlen($binary) <= 5 * 1024 * 1024) {
+                $filename = 'gds_' . now()->format('Ymd_His') . '_' . Str::random(6) . '.' . $ext;
+                Storage::disk('public')->put('gds-bukti/' . $filename, $binary);
+                return $filename;
+            }
+        }
+
+        return null;
+    }
+
+    private function resolveExportFilters(Request $request): array
+    {
+        $periode = $request->query('periode', '');
+        $tanggalMulai = $request->query('tanggal_mulai', $request->query('filter_tanggal', ''));
+        $tanggalSelesai = $request->query('tanggal_selesai', $request->query('filter_tanggal', ''));
+
+        if ($periode === 'hari_ini') {
+            $tanggalMulai = $tanggalSelesai = Carbon::today()->toDateString();
+        } elseif ($periode === 'kemarin') {
+            $tanggalMulai = $tanggalSelesai = Carbon::yesterday()->toDateString();
+        } elseif ($periode === '7_hari') {
+            $tanggalMulai = Carbon::today()->subDays(6)->toDateString();
+            $tanggalSelesai = Carbon::today()->toDateString();
+        } elseif ($periode === 'bulan_ini') {
+            $tanggalMulai = Carbon::today()->startOfMonth()->toDateString();
+            $tanggalSelesai = Carbon::today()->endOfMonth()->toDateString();
+        } elseif ($periode === 'semua') {
+            $tanggalMulai = '';
+            $tanggalSelesai = '';
+        }
+
+        return [
+            'periode' => $periode,
+            'tanggal_mulai' => $tanggalMulai,
+            'tanggal_selesai' => $tanggalSelesai,
+            'rayon' => $request->query('rayon', $request->query('filter_rayon', '')),
+            'kategori' => $request->query('kategori', $request->query('filter_kategori', '')),
+            'status' => $request->query('status', $request->query('filter_status', '')),
+            'search' => trim((string) $request->query('search', $request->query('filter_search', ''))),
+            'include_summary' => $request->query('include_summary', '1') !== '0',
+        ];
+    }
+
+    private function queryFilteredViolations(array $f)
+    {
+        return PelanggaranGds::query()
+            ->when(!empty($f['tanggal_mulai']), fn ($q) => $q->whereDate('tanggal', '>=', $f['tanggal_mulai']))
+            ->when(!empty($f['tanggal_selesai']), fn ($q) => $q->whereDate('tanggal', '<=', $f['tanggal_selesai']))
+            ->when(!empty($f['rayon']), fn ($q) => $q->where('rayon', $f['rayon']))
+            ->when(!empty($f['kategori']), fn ($q) => $q->where('kategori', 'like', '%' . $f['kategori'] . '%'))
+            ->when(!empty($f['status']), fn ($q) => $q->where('status', $f['status']))
+            ->when(!empty($f['search']), function ($q) use ($f) {
+                $s = '%' . $f['search'] . '%';
+                $q->where(function ($sub) use ($s) {
+                    $sub->where('nama_siswa', 'like', $s)
+                        ->orWhere('nis', 'like', $s)
+                        ->orWhere('rombel', 'like', $s)
+                        ->orWhere('kelas', 'like', $s);
+                });
+            })
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('jam', 'desc')
+            ->get();
+    }
+
+    private function buildPeriodLabel(array $f): string
+    {
+        if (!empty($f['tanggal_mulai']) && !empty($f['tanggal_selesai'])) {
+            if ($f['tanggal_mulai'] === $f['tanggal_selesai']) {
+                return Carbon::parse($f['tanggal_mulai'])->format('d/m/Y');
+            }
+            return Carbon::parse($f['tanggal_mulai'])->format('d/m/Y') . ' s/d ' . Carbon::parse($f['tanggal_selesai'])->format('d/m/Y');
+        }
+        return 'Semua Tanggal';
     }
 }

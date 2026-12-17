@@ -163,8 +163,8 @@
         document.getElementById('selected_student_id').value = s.id || '';
         document.getElementById('selected_nis').value = s.nis || '';
         document.getElementById('selected_nama_siswa').value = s.nama || '';
-        document.getElementById('selected_rombel').value = s.rombel || '';
-        document.getElementById('selected_rayon').value = s.rayon_nama || '';
+        document.getElementById('selected_rombel').value = s.rombel_id || '';
+        document.getElementById('selected_rayon').value = s.rayon_id || '';
 
         const initials = (s.nama || '--').split(' ').slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('');
         document.getElementById('selectedStudentInitials').textContent = initials || '--';
@@ -217,8 +217,8 @@
                     nis: document.getElementById('qa_nis').value,
                     nama: document.getElementById('qa_nama').value,
                     jk: document.getElementById('qa_jk').value,
-                    rombel: document.getElementById('qa_rombel').value,
-                    rayon_nama: document.getElementById('qa_rayon').value,
+                    rombel_id: document.getElementById('qa_rombel').value,
+                    rayon_id: document.getElementById('qa_rayon').value,
                 })
             });
             const data = await res.json();

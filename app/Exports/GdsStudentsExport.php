@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use App\Models\GdsStudent;
+use App\Models\Murid;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -18,8 +18,7 @@ class GdsStudentsExport implements FromCollection, WithHeadings, WithMapping, Sh
 
     public function collection(): Collection
     {
-        return GdsStudent::with('rayon:id,nama,pembimbing_siswa,no_wa_pembimbing')
-            ->orderBy('rombel')
+        return Murid::with(['rombel.jurusan', 'rayon.pembimbingSiswa'])
             ->orderBy('nama')
             ->get();
     }
@@ -32,6 +31,7 @@ class GdsStudentsExport implements FromCollection, WithHeadings, WithMapping, Sh
             'Nama Lengkap',
             'JK',
             'Rombel',
+            'Jurusan',
             'Rayon',
             'Pembimbing Siswa (PS)',
             'No. WA Pembimbing',
@@ -47,10 +47,11 @@ class GdsStudentsExport implements FromCollection, WithHeadings, WithMapping, Sh
             $row->nis,
             $row->nama,
             $row->jk,
-            $row->rombel,
-            $row->rayon_nama,
-            $row->rayon?->pembimbing_siswa ?? '-',
-            $row->rayon?->no_wa_pembimbing ?? '-',
+            $row->rombel?->nama ?? '-',
+            $row->rombel?->jurusan?->kode ?? '-',
+            $row->rayon?->nama ?? '-',
+            $row->rayon?->pembimbingSiswa?->nama ?? '-',
+            $row->rayon?->pembimbingSiswa?->no_wa ?? '-',
         ];
     }
 
@@ -60,10 +61,10 @@ class GdsStudentsExport implements FromCollection, WithHeadings, WithMapping, Sh
             AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
                 $sheet->freezePane('A2');
-                $sheet->getStyle('A1:H1')->applyFromArray([
+                $sheet->getStyle('A1:I1')->applyFromArray([
                     'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                     'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
+                        'fillType'   => Fill::FILL_SOLID,
                         'startColor' => ['rgb' => '00175C'],
                     ],
                 ]);

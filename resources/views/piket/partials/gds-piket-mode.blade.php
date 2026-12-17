@@ -61,11 +61,11 @@
                 </div>
             </div>
 
-            <input type="hidden" name="student_id" id="selected_student_id" value="{{ old('student_id') }}">
+            <input type="hidden" name="murid_id" id="selected_student_id" value="{{ old('murid_id') }}">
             <input type="hidden" name="nis" id="selected_nis" value="{{ old('nis') }}">
             <input type="hidden" name="nama_siswa" id="selected_nama_siswa" value="{{ old('nama_siswa') }}">
-            <input type="hidden" name="rombel" id="selected_rombel" value="{{ old('rombel') }}">
-            <input type="hidden" name="rayon" id="selected_rayon" value="{{ old('rayon') }}">
+            <input type="hidden" name="rombel_id" id="selected_rombel" value="{{ old('rombel_id') }}">
+            <input type="hidden" name="rayon_id" id="selected_rayon" value="{{ old('rayon_id') }}">
 
             <div id="selectedStudentCard" class="hidden border border-slate-200 rounded-lg p-4 bg-slate-50/70">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -92,14 +92,19 @@
                 </div>
                 <div>
                     <label for="manual_rombel" class="form-label">Rombel / Kelas</label>
-                    <input id="manual_rombel" type="text" class="form-input" placeholder="Contoh: PPLG X-1" oninput="syncManualStudent()">
+                    <select id="manual_rombel" class="form-input" onchange="syncManualStudent()">
+                        <option value="">Pilih rombel</option>
+                        @foreach($rombels as $rom)
+                            <option value="{{ $rom->id }}">{{ $rom->nama }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
                     <label for="manual_rayon" class="form-label">Rayon</label>
                     <select id="manual_rayon" class="form-input" onchange="syncManualStudent()">
                         <option value="">Pilih rayon</option>
                         @foreach($rayons as $rayon)
-                            <option value="{{ $rayon->nama }}">{{ $rayon->nama }}</option>
+                            <option value="{{ $rayon->id }}">{{ $rayon->nama }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -236,15 +241,15 @@
                             <tr>
                                 <td class="py-3 pr-4 text-slate-500 tabular-nums">{{ $item->jam ? substr($item->jam, 0, 5) : '-' }}</td>
                                 <td class="py-3 px-4">
-                                    <p class="font-semibold text-slate-900">{{ $item->nama_siswa }}</p>
-                                    @if($item->nis)
-                                        <p class="text-xs text-slate-500">NIS {{ $item->nis }}</p>
+                                    <p class="font-semibold text-slate-900">{{ $item->murid?->nama ?? '-' }}</p>
+                                    @if($item->murid?->nis)
+                                        <p class="text-xs text-slate-500">NIS {{ $item->murid->nis }}</p>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-slate-600">
-                                    <p>{{ $item->rombel ?: $item->kelas }}</p>
-                                    @if($item->rayon)
-                                        <p class="text-xs text-slate-500">{{ $item->rayon }}</p>
+                                    <p>{{ $item->murid?->rombel?->nama ?? '-' }}</p>
+                                    @if($item->murid?->rayon)
+                                        <p class="text-xs text-slate-500">{{ $item->murid->rayon->nama }}</p>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-slate-800">
@@ -256,7 +261,7 @@
                                 <td class="py-3 px-4">
                                     @if($item->foto_bukti)
                                         <button type="button"
-                                                onclick="openPhotoZoom('{{ route('pelanggaran.bukti', $item->foto_bukti) }}', '{{ addslashes($item->nama_siswa) }}')"
+                                                onclick="openPhotoZoom('{{ route('pelanggaran.bukti', $item->foto_bukti) }}', '{{ addslashes($item->murid?->nama ?? 'Siswa') }}')"
                                                 class="text-xs font-semibold text-[#00175c] hover:underline min-h-[44px] inline-flex items-center">
                                             Lihat Foto
                                         </button>
@@ -264,7 +269,7 @@
                                         <span class="text-xs text-slate-400">-</span>
                                     @endif
                                 </td>
-                                <td class="py-3 pl-4 text-slate-600">{{ $item->petugas_osis ?: $item->dicatat_oleh }}</td>
+                                <td class="py-3 pl-4 text-slate-600">{{ $item->dicatatOleh?->name ?? '-' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

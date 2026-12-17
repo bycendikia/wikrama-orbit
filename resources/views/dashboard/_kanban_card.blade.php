@@ -20,13 +20,16 @@
      data-title="{{ $item->title }}"
      data-kategori="{{ $item->kategori }}"
      data-prioritas="{{ ucfirst($item->prioritas ?? 'normal') }}"
-     data-bidang="{{ $item->bidang_pic ? 'Sekbid ' . $item->bidang_pic : 'Umum' }}"
+     data-bidang="{{ $item->seksiBidang ? 'Sekbid ' . $item->seksiBidang->nomor : 'Umum' }}"
      data-pic="{{ $item->penanggung_jawab }}"
-     data-ketupel="{{ $item->nama_ketua_pelaksana ?? '-' }}"
+     data-ketupel="{{ $item->ketuaPelaksana ? $item->ketuaPelaksana->name . ' (' . $item->ketuaPelaksana->divisi_label . ')' : '-' }}"
      data-target="{{ \Carbon\Carbon::parse($item->target_selesai)->format('d M Y, H:i') }} WIB"
      data-overdue="{{ $isOverdue ? '1' : '0' }}"
      data-progress="{{ $progressVal }}"
      data-kanban-status="{{ $currentKanban }}"
+     data-jenis="{{ ucfirst($item->jenis_pengajuan ?? 'proker') }}"
+     data-masukan-pembina="{{ $item->masukan_pembina ?? '' }}"
+     data-masukan-penasihat="{{ $item->masukan_penasihat ?? '' }}"
      data-catatan="{{ $item->catatan_evaluasi ?: 'Belum ada catatan evaluasi.' }}"
      class="group bg-white rounded p-4 hover:bg-[#f8fbff] transition-colors cursor-pointer space-y-2.5 text-left">
 
@@ -34,9 +37,9 @@
         <span class="px-2 py-0.5 rounded-sm font-bold uppercase tracking-wide {{ $prioClass }}">
             {{ ucfirst($item->prioritas ?? 'normal') }}
         </span>
-        @if($item->bidang_pic)
+        @if($item->seksiBidang)
             <span class="font-bold text-[#00175c] bg-[#e2eaf6] px-2 py-0.5 rounded-sm">
-                Sekbid {{ $item->bidang_pic }}
+                Sekbid {{ $item->seksiBidang->nomor }}
             </span>
         @endif
     </div>
@@ -54,8 +57,8 @@
 
     <p class="text-xs text-slate-700 line-clamp-2">
         PIC: {{ $item->penanggung_jawab }}
-        @if($item->nama_ketua_pelaksana)
-            &bull; Ketupel: {{ $item->nama_ketua_pelaksana }}
+        @if($item->ketuaPelaksana)
+            &bull; Ketupel: {{ $item->ketuaPelaksana->name }}
         @endif
     </p>
 
@@ -66,7 +69,7 @@
         </div>
         <div class="w-full h-1.5 bg-slate-200 rounded-sm overflow-hidden">
             <div class="h-full transition-all"
-                 style="width: {{ $progressVal }}%; background-color: {{ $currentKanban === 'done' ? '#047857' : ($currentKanban === 'blocked' ? '#b91c1c' : '#00175c') }};"></div>
+                 style="width: {{ $progressVal }}%; background-color: {{ $currentKanban === 'done' ? '#047857' : ($currentKanban === 'blocked' ? '#b91c1c' : ($currentKanban === 'on_review' ? '#d97706' : '#00175c')) }};"></div>
         </div>
     </div>
 

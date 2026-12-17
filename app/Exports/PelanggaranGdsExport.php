@@ -2,7 +2,6 @@
 
 namespace App\Exports;
 
-use App\Models\GdsRayon;
 use App\Models\PelanggaranGds;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Export;
@@ -47,19 +46,18 @@ class PelanggaranGdsExport implements Export, WithMultipleSheets
     {
         $f = $this->filters;
 
-        return PelanggaranGds::query()
+        return PelanggaranGds::with(['murid.rombel.jurusan', 'murid.rayon.pembimbingSiswa', 'dicatatOleh'])
             ->when(!empty($f['tanggal_mulai']), fn ($q) => $q->whereDate('tanggal', '>=', $f['tanggal_mulai']))
             ->when(!empty($f['tanggal_selesai']), fn ($q) => $q->whereDate('tanggal', '<=', $f['tanggal_selesai']))
-            ->when(!empty($f['rayon']), fn ($q) => $q->where('rayon', $f['rayon']))
+            ->when(!empty($f['rayon']), fn ($q) => $q->whereHas('murid.rayon', fn ($sub) => $sub->where('nama', $f['rayon'])))
             ->when(!empty($f['kategori']), fn ($q) => $q->where('kategori', 'like', '%' . $f['kategori'] . '%'))
             ->when(!empty($f['status']), fn ($q) => $q->where('status', $f['status']))
             ->when(!empty($f['search']), function ($q) use ($f) {
                 $s = '%' . $f['search'] . '%';
-                $q->where(function ($sub) use ($s) {
-                    $sub->where('nama_siswa', 'like', $s)
+                $q->whereHas('murid', function ($sub) use ($s) {
+                    $sub->where('nama', 'like', $s)
                         ->orWhere('nis', 'like', $s)
-                        ->orWhere('rombel', 'like', $s)
-                        ->orWhere('kelas', 'like', $s);
+                        ->orWhereHas('rombel', fn ($r) => $r->where('nama', 'like', $s));
                 });
             })
             ->orderBy('tanggal', 'desc')
@@ -70,12 +68,8 @@ class PelanggaranGdsExport implements Export, WithMultipleSheets
 class PelanggaranGdsDetailSheet implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize, WithTitle, WithEvents
 {
     private int $index = 0;
-    private array $rayonPsMap = [];
 
-    public function __construct(private Collection $rows)
-    {
-        $this->rayonPsMap = GdsRayon::pluck('pembimbing_siswa', 'nama')->toArray();
-    }
+    public function __construct(private Collection $rows) {}
 
     public function title(): string
     {
@@ -94,7 +88,7 @@ class PelanggaranGdsDetailSheet implements FromCollection, WithHeadings, WithMap
             'Tanggal',
             'Waktu',
             'NIS',
-            'Nama Siswa',
+            'Nama Murid',
             'Rombel',
             'Rayon',
             'Kategori',
@@ -113,26 +107,25 @@ class PelanggaranGdsDetailSheet implements FromCollection, WithHeadings, WithMap
     public function map(mixed $row): array
     {
         $this->index++;
-        $rayon = $row->rayon ?? '-';
 
         return [
             $this->index,
             $row->tanggal?->format('d-m-Y') ?? '-',
             $row->jam ?? '-',
-            $row->nis ?? '-',
-            $row->nama_siswa,
-            $row->rombel ?: $row->kelas,
-            $rayon,
+            $row->murid?->nis ?? '-',
+            $row->murid?->nama ?? '-',
+            $row->murid?->rombel?->nama ?? '-',
+            $row->murid?->rayon?->nama ?? '-',
             $row->kategori ?? '-',
             $row->jenis_pelanggaran,
             (int) ($row->menit_keterlambatan ?? 0),
             strtoupper($row->tingkat_keparahan ?? 'ringan'),
             $row->foto_bukti ? 'Ada' : 'Tidak',
             $row->keterangan_tambahan ?? '-',
-            $row->petugas_osis ?: $row->dicatat_oleh,
+            $row->dicatatOleh?->name ?? '-',
             $row->status ?? 'Menunggu',
             $row->catatan_kesiswaan ?? '-',
-            $this->rayonPsMap[$rayon] ?? '-',
+            $row->murid?->rayon?->pembimbingSiswa?->nama ?? '-',
         ];
     }
 
@@ -141,70 +134,48 @@ class PelanggaranGdsDetailSheet implements FromCollection, WithHeadings, WithMap
         return [
             AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
-                $lastRow = $this->rows->count() + 1;
-
                 $sheet->freezePane('A2');
-                $sheet->setAutoFilter("A1:Q{$lastRow}");
                 $sheet->getStyle('A1:Q1')->applyFromArray([
                     'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
                     'fill' => [
-                        'fillType' => Fill::FILL_SOLID,
+                        'fillType'   => Fill::FILL_SOLID,
                         'startColor' => ['rgb' => '00175C'],
                     ],
                 ]);
-
-                $totalRow = $lastRow + 1;
-                $totalMenit = $this->rows->sum('menit_keterlambatan');
-                $sheet->setCellValue("A{$totalRow}", 'TOTAL');
-                $sheet->setCellValue("E{$totalRow}", $this->rows->count() . ' pelanggaran');
-                $sheet->setCellValue("J{$totalRow}", $totalMenit . ' menit');
-                $sheet->getStyle("A{$totalRow}:Q{$totalRow}")->getFont()->setBold(true);
             },
         ];
     }
 }
 
-class PelanggaranGdsSummarySheet implements FromArray, ShouldAutoSize, WithTitle, WithEvents
+class PelanggaranGdsSummarySheet implements FromArray, WithHeadings, WithTitle, ShouldAutoSize, WithEvents
 {
-    public function __construct(private Collection $rows)
-    {
-    }
+    public function __construct(private Collection $rows) {}
 
     public function title(): string
     {
-        return 'Ringkasan & Statistik';
+        return 'Ringkasan per Rayon';
+    }
+
+    public function headings(): array
+    {
+        return ['Rayon', 'Total Pelanggaran', 'Terlambat', 'Ringan', 'Sedang', 'Berat'];
     }
 
     public function array(): array
     {
-        $data = [
-            ['RINGKASAN PELANGGARAN GDS SMK WIKRAMA BOGOR'],
-            ['Total Catatan', $this->rows->count()],
-            ['Total Menit Terlambat', $this->rows->sum('menit_keterlambatan') . ' menit'],
-            [''],
-            ['REKAP PER RAYON', 'Jumlah Pelanggaran', 'Total Menit Terlambat'],
-        ];
-
-        $byRayon = $this->rows->groupBy(fn ($r) => $r->rayon ?: 'Tanpa Rayon');
-        foreach ($byRayon as $rayon => $items) {
-            $data[] = [$rayon, $items->count(), $items->sum('menit_keterlambatan')];
+        $grouped = $this->rows->groupBy(fn ($r) => $r->murid?->rayon?->nama ?: 'Tanpa Rayon');
+        $out = [];
+        foreach ($grouped as $rayon => $items) {
+            $out[] = [
+                $rayon,
+                $items->count(),
+                $items->filter(fn ($r) => (int) $r->menit_keterlambatan > 0 || str_contains((string) $r->kategori, 'Keterlambatan'))->count(),
+                $items->where('tingkat_keparahan', 'ringan')->count(),
+                $items->where('tingkat_keparahan', 'sedang')->count(),
+                $items->where('tingkat_keparahan', 'berat')->count(),
+            ];
         }
-
-        $data[] = [''];
-        $data[] = ['REKAP PER KATEGORI', 'Jumlah'];
-        $byKategori = $this->rows->groupBy(fn ($r) => $r->kategori ?: 'Umum');
-        foreach ($byKategori as $kat => $items) {
-            $data[] = [$kat, $items->count()];
-        }
-
-        $data[] = [''];
-        $data[] = ['REKAP PER STATUS PEMBINAAN', 'Jumlah'];
-        $byStatus = $this->rows->groupBy(fn ($r) => $r->status ?: 'Menunggu');
-        foreach ($byStatus as $st => $items) {
-            $data[] = [$st, $items->count()];
-        }
-
-        return $data;
+        return $out;
     }
 
     public function registerEvents(): array
@@ -212,8 +183,14 @@ class PelanggaranGdsSummarySheet implements FromArray, ShouldAutoSize, WithTitle
         return [
             AfterSheet::class => function (AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
-                $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
-                $sheet->getStyle('A5:C5')->getFont()->setBold(true);
+                $sheet->freezePane('A2');
+                $sheet->getStyle('A1:F1')->applyFromArray([
+                    'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+                    'fill' => [
+                        'fillType'   => Fill::FILL_SOLID,
+                        'startColor' => ['rgb' => '00175C'],
+                    ],
+                ]);
             },
         ];
     }

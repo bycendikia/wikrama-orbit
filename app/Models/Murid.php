@@ -6,26 +6,30 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class GdsStudent extends Model
+class Murid extends Model
 {
-    protected $table = 'gds_students';
+    protected $table = 'murid';
 
     protected $fillable = [
         'nis',
         'nama',
         'jk',
-        'rombel',
+        'rombel_id',
         'rayon_id',
-        'rayon_nama',
     ];
+
+    public function rombel(): BelongsTo
+    {
+        return $this->belongsTo(Rombel::class, 'rombel_id');
+    }
 
     public function rayon(): BelongsTo
     {
-        return $this->belongsTo(GdsRayon::class, 'rayon_id');
+        return $this->belongsTo(Rayon::class, 'rayon_id');
     }
 
     public function pelanggaran(): HasMany
     {
-        return $this->hasMany(PelanggaranGds::class, 'student_id');
+        return $this->hasMany(PelanggaranGds::class, 'murid_id');
     }
 }

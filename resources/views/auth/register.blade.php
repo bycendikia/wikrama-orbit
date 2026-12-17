@@ -65,8 +65,8 @@
                     <label class="form-label" for="username">Username</label>
                     <input type="text" id="username" name="username"
                            value="{{ old('username') }}"
-                           placeholder="4–8 karakter, unik"
-                           maxlength="8"
+                           placeholder="4–20 karakter, unik"
+                           maxlength="20"
                            class="form-input @error('username') border-red-400 focus:ring-red-400 @enderror">
                     @error('username')
                         <p class="text-red-500 text-xs mt-1.5 flex items-center gap-1">
@@ -74,7 +74,24 @@
                             {{ $message }}
                         </p>
                     @enderror
-                    <p class="text-xs text-slate-400 mt-1">Minimal 4, maksimal 8 karakter.</p>
+                    <p class="text-xs text-slate-400 mt-1">Minimal 4, maksimal 20 karakter (huruf, angka, - atau _).</p>
+                </div>
+
+                {{-- Jenis Kelamin --}}
+                <div>
+                    <label class="form-label" for="jenis_kelamin">Jenis Kelamin</label>
+                    <select id="jenis_kelamin" name="jenis_kelamin" required
+                            class="form-input @error('jenis_kelamin') border-red-400 focus:ring-red-400 @enderror">
+                        <option value="" disabled {{ old('jenis_kelamin') ? '' : 'selected' }}>Pilih jenis kelamin</option>
+                        <option value="L" {{ old('jenis_kelamin') === 'L' ? 'selected' : '' }}>Laki-laki</option>
+                        <option value="P" {{ old('jenis_kelamin') === 'P' ? 'selected' : '' }}>Perempuan</option>
+                    </select>
+                    @error('jenis_kelamin')
+                        <p class="text-red-500 text-xs mt-1.5 flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            {{ $message }}
+                        </p>
+                    @enderror
                 </div>
 
                 {{-- Password --}}

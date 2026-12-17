@@ -36,6 +36,16 @@
 <style id="wp-img-auto-sizes-contain-inline-css">
 img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 /*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+.en-about img, .en-courses img, .en-dormitory img, .en-activities img, .en-sister img, .en-international img { object-fit: cover; }
+.l-header {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.85) 70%, rgba(255, 255, 255, 0) 100%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: background 0.35s ease;
+}
+html.isUpdateColor .l-header {
+    background: linear-gradient(180deg, rgba(0, 23, 92, 0.92) 0%, rgba(0, 23, 92, 0.72) 70%, rgba(0, 23, 92, 0) 100%);
+}
 </style>
 
 <style id="global-styles-inline-css">
@@ -68,6 +78,440 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 }
 .m-language-button-el .label {
     white-space: nowrap;
+}
+
+/* Google-Doodle Style Ongoing Live Event Navbar Animation & Confetti */
+.l-header .m-language-button.has-ongoing-doodle {
+    margin-right: 1rem;
+}
+
+.doodle-live-pill {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    width: auto !important;
+    height: auto !important;
+    min-height: 3.2rem;
+    padding: 0.45rem 1.25rem 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #00175c 0%, #172554 55%, #9a3412 100%);
+    border: 1.5px solid rgba(251, 146, 60, 0.9);
+    box-shadow: 0 4px 16px rgba(249, 115, 22, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    position: relative;
+    overflow: visible;
+    white-space: nowrap;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+
+.doodle-live-pill:hover {
+    color: #ffffff !important;
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 8px 22px rgba(249, 115, 22, 0.5), 0 0 0 1px rgba(253, 224, 71, 0.35) inset;
+}
+
+.doodle-live-pill__stage {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    height: 2.1rem;
+}
+
+.doodle-flame-svg {
+    width: 1.95rem;
+    height: 2.2rem;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.85));
+    transform-origin: center bottom;
+    animation: orbitFlameDance 1.15s ease-in-out infinite alternate;
+}
+
+.doodle-flame-inner {
+    transform-origin: center bottom;
+    animation: orbitFlameInner 0.75s ease-in-out infinite alternate;
+}
+
+.doodle-spark-dot {
+    animation: orbitSparkRise 1.4s ease-out infinite;
+}
+
+.doodle-spark-dot--2 {
+    animation-delay: 0.55s;
+}
+
+.doodle-ball-svg {
+    width: 1.65rem;
+    height: 1.65rem;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    animation: orbitMiniBallHop 1.3s cubic-bezier(0.36, 0, 0.66, -0.56) infinite;
+}
+
+.doodle-live-pill__label {
+    font-family: "Josefin Sans", "Plus Jakarta Sans", sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    color: #ffffff;
+    text-transform: uppercase;
+}
+
+.doodle-live-pill__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
+}
+
+.doodle-live-pulse {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: #fef08a;
+    position: relative;
+}
+
+.doodle-live-pulse::after {
+    content: "";
+    position: absolute;
+    inset: -0.25rem;
+    border-radius: 999px;
+    background: rgba(254, 240, 138, 0.75);
+    animation: orbitPulsePing 1.35s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.m-live-doodle-float {
+    position: fixed;
+    top: 2rem;
+    right: 15.6rem;
+    z-index: 88;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.isUpdateMod:not([data-state="navOpen"]) .m-live-doodle-float {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+@media screen and (max-width: 1024px) {
+    .m-live-doodle-float {
+        top: 1.65rem;
+        right: 10.9rem;
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+        z-index: 98;
+    }
+
+    [data-state="navOpen"] .m-live-doodle-float {
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+
+    .m-live-doodle-float .doodle-live-pill {
+        min-height: 3.2rem;
+        padding: 0.35rem 0.75rem;
+        gap: 0.35rem;
+    }
+
+    .m-live-doodle-float .doodle-live-pill__label {
+        display: none;
+    }
+}
+
+/* Dynamic Public Live Events Grid Cards inside .activities-box */
+.activities-box__cta-wrap {
+    margin-top: 2.2rem;
+}
+
+.activities-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 1rem 1.8rem;
+    border-radius: 0.45rem;
+    background: #00175c;
+    color: #ffffff;
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.activities-all-btn:hover {
+    background: #00359e;
+    transform: translateY(-1px);
+}
+
+.live-event-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.live-event-card__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    aspect-ratio: 444 / 251;
+    background: #e2e8f0;
+}
+
+.live-event-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.live-event-card:hover .live-event-card__media img {
+    transform: scale(1.05);
+}
+
+.live-event-badge {
+    position: absolute;
+    top: 0.9rem;
+    left: 0.9rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+}
+
+.live-event-badge--live {
+    background: linear-gradient(135deg, #dc2626 0%, #f97316 100%);
+}
+
+.live-event-badge--upcoming {
+    background: rgba(0, 23, 92, 0.9);
+}
+
+.live-event-badge--done {
+    background: rgba(71, 85, 105, 0.88);
+}
+
+.live-event-jenis {
+    position: absolute;
+    bottom: 0.8rem;
+    right: 0.8rem;
+    z-index: 2;
+    padding: 0.28rem 0.7rem;
+    border-radius: 0.35rem;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    font-size: 1.05rem;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+}
+
+.live-event-card__title {
+    transition: color 0.2s ease;
+}
+
+.live-event-card:hover .live-event-card__title {
+    color: #0052d4;
+}
+
+.live-event-card__meta {
+    margin-top: 0.45rem;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    color: #475569;
+    font-weight: 500;
+}
+
+.live-event-card__open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.45rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #00175c;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.live-event-card:hover .live-event-card__open {
+    color: #0052d4;
+    transform: translateX(3px);
+}
+
+.live-event-card__open--live {
+    color: #dc2626;
+}
+
+/* Entry Celebration Confetti & Bouncing Sport Ball Stage */
+#wikramaDoodleConfetti {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9990;
+    transition: opacity 0.6s ease;
+}
+
+#wikramaDoodleBall {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 5.2rem;
+    height: 5.2rem;
+    pointer-events: none;
+    z-index: 9992;
+    opacity: 0;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 8px 16px rgba(249, 115, 22, 0.45));
+}
+
+.wikrama-live-toast {
+    position: fixed;
+    bottom: 2.2rem;
+    right: 2.2rem;
+    z-index: 9985;
+    max-width: 36rem;
+    width: calc(100vw - 3.2rem);
+    background: linear-gradient(135deg, #0b1644 0%, #16245c 68%, #7c2d12 100%);
+    color: #ffffff;
+    border: 1px solid rgba(251, 146, 60, 0.55);
+    border-radius: 0.85rem;
+    padding: 1.4rem 1.6rem;
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+    opacity: 0;
+    transform: translateY(1.6rem);
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wikrama-live-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.wikrama-live-toast__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #fdba74;
+    text-transform: uppercase;
+}
+
+.wikrama-live-toast__title {
+    margin-top: 0.35rem;
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.35;
+    color: #ffffff;
+}
+
+.wikrama-live-toast__actions {
+    margin-top: 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.wikrama-live-toast__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 0.45rem;
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    color: #ffffff;
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.wikrama-live-toast__more {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    text-decoration: underline;
+}
+
+.wikrama-live-toast__close {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.2rem;
+}
+
+@keyframes orbitFlameDance {
+    0% { transform: scaleY(0.96) rotate(-3deg); }
+    50% { transform: scaleY(1.07) rotate(3deg); }
+    100% { transform: scaleY(1.01) rotate(-2deg); }
+}
+
+@keyframes orbitFlameInner {
+    0% { transform: scaleY(0.9) scaleX(0.96); }
+    100% { transform: scaleY(1.12) scaleX(1.04); }
+}
+
+@keyframes orbitSparkRise {
+    0% { transform: translateY(0) scale(1); opacity: 0.95; }
+    100% { transform: translateY(-7px) scale(0.35); opacity: 0; }
+}
+
+@keyframes orbitMiniBallHop {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    35% { transform: translateY(-4.5px) rotate(130deg); }
+    65% { transform: translateY(0.5px) scaleY(0.9) rotate(240deg); }
+    82% { transform: translateY(-2px) rotate(310deg); }
+}
+
+@keyframes orbitPulsePing {
+    0% { transform: scale(0.95); opacity: 0.9; }
+    80%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .doodle-flame-svg,
+    .doodle-flame-inner,
+    .doodle-spark-dot,
+    .doodle-ball-svg,
+    .doodle-live-pulse::after {
+        animation: none !important;
+    }
 }
 </style>
 </head>
@@ -132,15 +576,39 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 				</ul>
 			</nav>
 		</div>
-		<div class="m-language-button">
-    <a href="/live-events" class="m-language-button-el uline">
-        <span class="icon">
-            <svg class="i-global">
-                <use xlink:href="#i-global"></use>
-            </svg>
-        </span>
-        <span class="label" lang="en"><span class="line">Live Event</span></span>
-    </a>
+		<div class="m-language-button {{ $ongoingEvents->isNotEmpty() ? 'has-ongoing-doodle' : '' }}">
+    @if($ongoingEvents->isNotEmpty())
+        @php $topLiveEvent = $ongoingEvents->first(); @endphp
+        <a href="{{ route('live-events.show', $topLiveEvent->id) }}" class="m-language-button-el doodle-live-pill" title="Sedang Berlangsung: {{ $topLiveEvent->judul }}">
+            <span class="doodle-live-pill__stage" aria-hidden="true">
+                <svg class="doodle-flame-svg" viewBox="0 0 24 28" fill="none">
+                    <path d="M12.5 2C12.5 2 18.8 7.5 18.8 14.2C18.8 19.6 15.2 24 10.6 24C6.2 24 3 20.4 3 15.8C3 12.1 5.4 8.7 7.2 7.2C7.1 9.5 8.2 11 9.6 11.4C8.9 7.8 10.5 4.4 12.5 2Z" fill="#F97316"/>
+                    <path class="doodle-flame-inner" d="M11.6 8.2C11.6 8.2 15.6 11.9 15.6 16.1C15.6 19.5 13.4 22.1 10.8 22.1C8.3 22.1 6.4 20 6.4 17.2C6.4 15.2 7.6 13.4 8.7 12.5C8.7 13.9 9.5 14.7 10.3 14.9C9.9 12.8 10.5 10.2 11.6 8.2Z" fill="#FDE047"/>
+                    <circle class="doodle-spark-dot" cx="19" cy="6" r="1.4" fill="#FEF08A"/>
+                    <circle class="doodle-spark-dot doodle-spark-dot--2" cx="6" cy="5" r="1.1" fill="#FB923C"/>
+                </svg>
+                <svg class="doodle-ball-svg" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10.2" fill="#FFFFFF" stroke="#00175C" stroke-width="1.6"/>
+                    <polygon points="12,7.2 15.6,9.8 14.2,14 9.8,14 8.4,9.8" fill="#00175C"/>
+                    <path d="M12 7.2V2.2M15.6 9.8L20.4 8.2M14.2 14L17.4 19.4M9.8 14L6.6 19.4M8.4 9.8L3.6 8.2" stroke="#00175C" stroke-width="1.35" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <span class="doodle-live-pill__label" lang="en">Live Event</span>
+            <span class="doodle-live-pill__count">
+                <span class="doodle-live-pulse"></span>
+                <span>LIVE {{ $ongoingEvents->count() }}</span>
+            </span>
+        </a>
+    @else
+        <a href="/live-events" class="m-language-button-el uline">
+            <span class="icon">
+                <svg class="i-global">
+                    <use xlink:href="#i-global"></use>
+                </svg>
+            </span>
+            <span class="label" lang="en"><span class="line">Live Event</span></span>
+        </a>
+    @endif
 </div>		<div class="m-request-button">
 			<a href="{{ auth()->check() ? '/dashboard' : '/login' }}" class="m-request-button-el" data-hover="circle" lang="en">
 				<span class="label">{{ auth()->check() ? 'Dashboard' : 'Portal Pengurus' }}</span>
@@ -208,8 +676,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="about-box is-layout-base">
                         <div class="about-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/about-img01.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/about-img01.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-gedung.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="about-box__detail">
@@ -223,22 +690,20 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="about-box is-layout-reverse">
                         <div class="about-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/about-img02.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/about-img02.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-prestasi.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="about-box__detail">
                             <div class="about-box__head">
                                 <h3 class="is-hl3" lang="en">Peran OSIS-MPR</h3>
                             </div>
-                                                        <p lang="en">OSIS dan Majelis Perwakilan Rakyat (MPR) SMKS Wikrama Bogor berperan aktif menumbuhkan jiwa kepemimpinan, tanggung jawab, dan kreativitas siswa. Melalui kolaborasi lintas bidang, pengurus mengelola kegiatan sekolah mulai dari pembinaan karakter hingga kompetisi tingkat nasional.</p>
+                                                        <p lang="en">OSIS dan Majelis Permusyawaratan Rayon (MPR) SMKS Wikrama Bogor berperan aktif menumbuhkan jiwa kepemimpinan, tanggung jawab, dan kreativitas siswa. Melalui kolaborasi lintas bidang, pengurus mengelola kegiatan sekolah mulai dari pembinaan karakter hingga kompetisi tingkat nasional.</p>
                         </div>
                     </div>
                                     <div class="about-box is-layout-base">
                         <div class="about-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/about-img03.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/about-img03.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-lab.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="about-box__detail">
@@ -265,8 +730,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                     <div class="courses-box is-layout-base">
                         <div class="courses-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/courses-img01.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/courses-img01.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-siswa.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="courses-box__detail">
@@ -281,8 +745,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                     <dl class="courses-cards-item">
                                 <dt>
                                     <picture>
-                                        <source srcset="/sites/meikei/imgs/page/english/courses-img01_1.webp" type="image/webp">
-                                        <img src="/sites/meikei/imgs/page/english/courses-img01_1.jpg" alt="" width="674" height="381">
+                                        <img src="/sites/meikei/imgs/wikrama/wikrama-lab.jpg" alt="" width="674" height="381">
                                     </picture>
                                     <span lang="en">Perencanaan</span>
                                 </dt>
@@ -291,8 +754,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                     <dl class="courses-cards-item">
                                 <dt>
                                     <picture>
-                                        <source srcset="/sites/meikei/imgs/page/english/courses-img01_2.webp" type="image/webp">
-                                        <img src="/sites/meikei/imgs/page/english/courses-img01_2.jpg" alt="" width="674" height="381">
+                                        <img src="/sites/meikei/imgs/wikrama/wikrama-prestasi.jpg" alt="" width="674" height="381">
                                     </picture>
                                     <span lang="en">Eksekusi</span>
                                 </dt>
@@ -301,8 +763,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                     <dl class="courses-cards-item">
                                 <dt>
                                     <picture>
-                                        <source srcset="/sites/meikei/imgs/page/english/courses-img01_3.webp" type="image/webp">
-                                        <img src="/sites/meikei/imgs/page/english/courses-img01_3.jpg" alt="" width="674" height="381">
+                                        <img src="/sites/meikei/imgs/wikrama/wikrama-gedung.jpg" alt="" width="674" height="381">
                                     </picture>
                                     <span lang="en">Evaluasi</span>
                                 </dt>
@@ -320,8 +781,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                     <div class="courses-box is-layout-base">
                         <div class="courses-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/courses-img02.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/courses-img02.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-guru.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="courses-box__detail">
@@ -329,15 +789,14 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                 <h3 class="is-hl3" lang="en">MPR &amp; Dewan Harian</h3>
                             </div>
                                                             <h4 class="lg" lang="en">Aspirasi &amp; Pengawasan</h4>
-                                                        <p lang="en">Majelis Perwakilan Rakyat (MPR) dan Dewan Harian berperan mengawal aspirasi siswa, menegakkan regulasi kedisiplinan Gerakan Disiplin Siswa (GDS), serta menjaga transparansi administrasi dan keuangan organisasi.</p>
+                                                        <p lang="en">Majelis Permusyawaratan Rayon (MPR) dan Dewan Harian berperan mengawal aspirasi siswa, menegakkan regulasi kedisiplinan Gerakan Disiplin Siswa (GDS), serta menjaga transparansi administrasi dan keuangan organisasi.</p>
                         </div>
                     </div>
                     <div class="courses-cards">
                                                     <dl class="courses-cards-item">
                                 <dt>
                                     <picture>
-                                        <source srcset="/sites/meikei/imgs/page/english/courses-img02_1.webp" type="image/webp">
-                                        <img src="/sites/meikei/imgs/page/english/courses-img02_1.jpg" alt="" width="674" height="381">
+                                        <img src="/sites/meikei/imgs/wikrama/wikrama-upacara.jpg" alt="" width="674" height="381">
                                     </picture>
                                     <span lang="en">Perencanaan</span>
                                 </dt>
@@ -346,8 +805,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                     <dl class="courses-cards-item">
                                 <dt>
                                     <picture>
-                                        <source srcset="/sites/meikei/imgs/page/english/courses-img02_2.webp" type="image/webp">
-                                        <img src="/sites/meikei/imgs/page/english/courses-img02_2.jpg" alt="" width="674" height="381">
+                                        <img src="/sites/meikei/imgs/wikrama/wikrama-siswa.jpg" alt="" width="674" height="381">
                                     </picture>
                                     <span lang="en">Eksekusi</span>
                                 </dt>
@@ -356,8 +814,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                     <dl class="courses-cards-item">
                                 <dt>
                                     <picture>
-                                        <source srcset="/sites/meikei/imgs/page/english/courses-img02_3.webp" type="image/webp">
-                                        <img src="/sites/meikei/imgs/page/english/courses-img02_3.jpg" alt="" width="674" height="381">
+                                        <img src="/sites/meikei/imgs/wikrama/wikrama-lab.jpg" alt="" width="674" height="381">
                                     </picture>
                                     <span lang="en">Evaluasi</span>
                                 </dt>
@@ -389,8 +846,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="dormitory-box is-layout-base">
                         <div class="dormitory-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/dormitory-img01.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/dormitory-img01.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-upacara.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="dormitory-box__detail">
@@ -403,8 +859,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="dormitory-box is-layout-reverse">
                         <div class="dormitory-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/dormitory-img02.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/dormitory-img02.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-gedung.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="dormitory-box__detail">
@@ -417,8 +872,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="dormitory-box is-layout-base">
                         <div class="dormitory-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/dormitory-img03.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/dormitory-img03.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-siswa.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="dormitory-box__detail">
@@ -431,8 +885,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="dormitory-box is-layout-reverse">
                         <div class="dormitory-box__image">
                             <picture>
-                                <source srcset="/sites/meikei/imgs/page/english/dormitory-img04.webp" type="image/webp">
-                                <img src="/sites/meikei/imgs/page/english/dormitory-img04.jpg" alt="" width="1080" height="1080">
+                                <img src="/sites/meikei/imgs/wikrama/wikrama-lab.jpg" alt="" width="1080" height="1080">
                             </picture>
                         </div>
                         <div class="dormitory-box__detail">
@@ -464,83 +917,32 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                             <p lang="en">Sepuluh seksi bidang OSIS serta unit MPR &amp; GDS berkolaborasi menjalankan program kerja dari tingkat sekolah hingga nasional.</p>
                         </div>
                         <ul class="activities-box__list">
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img01.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img01.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 1 · Keimanan</figcaption>
-                                    </figure>
+                            @php
+                                $sekbidThumbs = [
+                                    '/sites/meikei/imgs/wikrama/wikrama-gedung.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-prestasi.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-lab.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-siswa.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-guru.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-upacara.jpg',
+                                ];
+                            @endphp
+                            @foreach($sekbids ?? [] as $sb)
+                                <li class="activities-box__list-item">
+                                    <a href="/organisasi/sekbid/{{ $sb->nomor }}" style="text-decoration:none;color:inherit;display:block;">
+                                        <figure>
+                                            <picture>
+                                                <img src="{{ $sekbidThumbs[($sb->nomor - 1) % count($sekbidThumbs)] }}" alt="{{ $sb->nama }}" width="444" height="251">
+                                            </picture>
+                                            <figcaption lang="en">Sekbid {{ $sb->nomor }} · {{ \Illuminate\Support\Str::limit($sb->nama, 30) }}</figcaption>
+                                        </figure>
+                                    </a>
                                 </li>
+                            @endforeach
                                                             <li class="activities-box__list-item">
                                     <figure>
                                         <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img02.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img02.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 2 · Budi Pekerti</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img03.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img03.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 3 · Kepribadian</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img04.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img04.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 4 · Prestasi &amp; Seni</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img05.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img05.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 5 · Demokrasi</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img06.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img06.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 7 · Jasmani &amp; Gizi</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img07.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img07.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 8 · Sastra Budaya</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img08.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img08.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Sekbid 10 · Bahasa Inggris</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img09.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img09.jpg" alt="" width="444" height="251">
+                                            <img src="/sites/meikei/imgs/wikrama/wikrama-lab.jpg" alt="" width="444" height="251">
                                         </picture>
                                         <figcaption lang="en">Gerakan Disiplin Siswa</figcaption>
                                     </figure>
@@ -548,17 +950,15 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                             <li class="activities-box__list-item">
                                     <figure>
                                         <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img10.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img10.jpg" alt="" width="444" height="251">
+                                            <img src="/sites/meikei/imgs/wikrama/wikrama-siswa.jpg" alt="" width="444" height="251">
                                         </picture>
-                                        <figcaption lang="en">Majelis Perwakilan Rakyat</figcaption>
+                                        <figcaption lang="en">Majelis Permusyawaratan Rayon</figcaption>
                                     </figure>
                                 </li>
                                                             <li class="activities-box__list-item">
                                     <figure>
                                         <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img11.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img11.jpg" alt="" width="444" height="251">
+                                            <img src="/sites/meikei/imgs/wikrama/wikrama-guru.jpg" alt="" width="444" height="251">
                                         </picture>
                                         <figcaption lang="en">Dewan Harian OSIS</figcaption>
                                     </figure>
@@ -566,8 +966,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                             <li class="activities-box__list-item">
                                     <figure>
                                         <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img12.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img12.jpg" alt="" width="444" height="251">
+                                            <img src="/sites/meikei/imgs/wikrama/wikrama-upacara.jpg" alt="" width="444" height="251">
                                         </picture>
                                         <figcaption lang="en">Koordinator Sekbid</figcaption>
                                     </figure>
@@ -575,8 +974,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                                             <li class="activities-box__list-item">
                                     <figure>
                                         <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-sporting-img13.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-sporting-img13.jpg" alt="" width="444" height="251">
+                                            <img src="/sites/meikei/imgs/wikrama/wikrama-gedung.jpg" alt="" width="444" height="251">
                                         </picture>
                                         <figcaption lang="en">Tim Publikasi &amp; Media</figcaption>
                                     </figure>
@@ -586,100 +984,96 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                                     <div class="activities-box">
                         <div class="activities-box__head">
                             <h3 class="is-hl3" lang="en">live events</h3>
-                            <p lang="en">Beragam agenda besar seperti Pemilu Raya OSIS, Wikrama Festival, dan Lomba Bagan digelar secara transparan dengan sistem Live Event &amp; Real Count.</p>
+                            <p lang="en">Agenda resmi OSIS-MPR seperti Pemilu Raya OSIS, Wikrama Sport &amp; Creativity Fest, dan Dies Natalis lengkap dengan rundown acara, bagan turnamen, dan voting real-time.</p>
+                            <div class="activities-box__cta-wrap">
+                                <a href="/live-events" class="activities-all-btn">
+                                    <span>Semua Live Event</span>
+                                    <span aria-hidden="true">&rarr;</span>
+                                </a>
+                            </div>
                         </div>
                         <ul class="activities-box__list">
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img01.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img01.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Pemilu Raya OSIS</figcaption>
-                                    </figure>
+                            @php
+                                $fallbackPhotos = [
+                                    '/sites/meikei/imgs/wikrama/wikrama-prestasi.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-upacara.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-lab.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-gedung.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-siswa.jpg',
+                                    '/sites/meikei/imgs/wikrama/wikrama-guru.jpg',
+                                ];
+                                $jenisLabels = \App\Models\LiveEvent::jenisLabels();
+                                $statusLabels = \App\Models\LiveEvent::statusLabels();
+                            @endphp
+                            @forelse($liveEvents as $ev)
+                                @php
+                                    $judulLower = strtolower($ev->judul);
+                                    if (str_contains($judulLower, 'sport') || str_contains($judulLower, 'lomba') || str_contains($judulLower, 'classmeeting')) {
+                                        $imgSrc = '/sites/meikei/imgs/wikrama/wikrama-prestasi.jpg';
+                                    } elseif (str_contains($judulLower, 'pemilu') || str_contains($judulLower, 'ketua')) {
+                                        $imgSrc = '/sites/meikei/imgs/wikrama/wikrama-upacara.jpg';
+                                    } elseif (str_contains($judulLower, 'maskot') || str_contains($judulLower, 'voting')) {
+                                        $imgSrc = '/sites/meikei/imgs/wikrama/wikrama-lab.jpg';
+                                    } elseif (str_contains($judulLower, 'dies natalis') || str_contains($judulLower, 'expo')) {
+                                        $imgSrc = '/sites/meikei/imgs/wikrama/wikrama-gedung.jpg';
+                                    } elseif (str_contains($judulLower, 'karya')) {
+                                        $imgSrc = '/sites/meikei/imgs/wikrama/wikrama-lab.jpg';
+                                    } else {
+                                        $imgSrc = $fallbackPhotos[$loop->index % count($fallbackPhotos)];
+                                    }
+
+                                    $badgeClass = $ev->status === 'berlangsung'
+                                        ? 'live-event-badge--live'
+                                        : ($ev->status === 'akan_datang' ? 'live-event-badge--upcoming' : 'live-event-badge--done');
+                                    $statusText = $statusLabels[$ev->status] ?? ucfirst($ev->status);
+                                    $jenisText = $jenisLabels[$ev->jenis] ?? 'Event';
+                                @endphp
+                                <li class="activities-box__list-item">
+                                    <a href="{{ route('live-events.show', $ev->id) }}" class="live-event-card">
+                                        <figure>
+                                            <div class="live-event-card__media">
+                                                <span class="live-event-badge {{ $badgeClass }}">
+                                                    @if($ev->status === 'berlangsung')
+                                                        <span class="doodle-live-pulse"></span>
+                                                    @endif
+                                                    <span>{{ $statusText }}</span>
+                                                </span>
+                                                <span class="live-event-jenis">{{ $jenisText }}</span>
+                                                <img src="{{ $imgSrc }}" alt="{{ $ev->judul }}" width="444" height="251">
+                                            </div>
+                                            <figcaption class="live-event-card__title" lang="en">{{ $ev->judul }}</figcaption>
+                                            <div class="live-event-card__meta">
+                                                <span>{{ $ev->mulai_at ? $ev->mulai_at->translatedFormat('d M Y') : 'Jadwal menyusul' }}</span>
+                                                @if($ev->lokasi)
+                                                    <span>&bull; {{ \Illuminate\Support\Str::limit($ev->lokasi, 24) }}</span>
+                                                @endif
+                                                @if(($ev->rundowns_count ?? 0) > 0 || ($ev->isPerlombaan() && ($ev->bagans_count ?? 0) > 0))
+                                                    <span>&bull; {{ $ev->rundowns_count }} Rundown{{ $ev->isPerlombaan() && ($ev->bagans_count ?? 0) > 0 ? ' · ' . $ev->bagans_count . ' Laga Bagan' : '' }}</span>
+                                                @endif
+                                            </div>
+                                            <span class="live-event-card__open {{ $ev->status === 'berlangsung' ? 'live-event-card__open--live' : '' }}">
+                                                <span>{{ $ev->isPerlombaan() ? 'Buka Bagan & Rundown' : 'Buka Detail & Rundown' }}</span>
+                                                <span aria-hidden="true">&rarr;</span>
+                                            </span>
+                                        </figure>
+                                    </a>
                                 </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img02.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img02.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Wikrama Festival</figcaption>
-                                    </figure>
+                            @empty
+                                <li class="activities-box__list-item">
+                                    <a href="/live-events" class="live-event-card">
+                                        <figure>
+                                            <div class="live-event-card__media">
+                                                <span class="live-event-badge live-event-badge--upcoming">Info Event</span>
+                                                <img src="/sites/meikei/imgs/wikrama/wikrama-gedung.jpg" alt="Live Event Wikrama" width="444" height="251">
+                                            </div>
+                                            <figcaption class="live-event-card__title">Agenda Live Event OSIS-MPR</figcaption>
+                                            <div class="live-event-card__meta">Belum ada jadwal event aktif saat ini.</div>
+                                            <span class="live-event-card__open">Lihat Arsip Event &rarr;</span>
+                                        </figure>
+                                    </a>
                                 </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img03.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img03.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">LDKS Kepemimpinan</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img04.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img04.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Classmeeting Akbar</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img05.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img05.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Pameran Karya RPL/DKV</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img06.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img06.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Bakti Sosial Wikrama</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img07.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img07.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Apel &amp; Upacara</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img08.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img08.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Lomba Bagan &amp; E-Sport</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img09.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img09.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">Forum Aspirasi MPR</figcaption>
-                                    </figure>
-                                </li>
-                                                            <li class="activities-box__list-item">
-                                    <figure>
-                                        <picture>
-                                            <source srcset="/sites/meikei/imgs/page/english/activities-cultural-img10.webp" type="image/webp">
-                                            <img src="/sites/meikei/imgs/page/english/activities-cultural-img10.jpg" alt="" width="444" height="251">
-                                        </picture>
-                                        <figcaption lang="en">English &amp; Debate Club</figcaption>
-                                    </figure>
-                                </li>
-                                                    </ul>
+                            @endforelse
+                        </ul>
                     </div>
                             </div>
         </div>
@@ -694,12 +1088,11 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
                 <div class="sister-box is-layout-base">
                     <div class="sister-box__image">
                         <picture>
-                            <source srcset="/sites/meikei/imgs/page/english/sister-img01.webp?v=1" type="image/webp">
-                            <img src="/sites/meikei/imgs/page/english/sister-img01.jpg?v=1" alt="" width="1080" height="720">
+                            <img src="/sites/meikei/imgs/wikrama/wikrama-guru.jpg?v=1" alt="" width="1080" height="720">
                         </picture>
                     </div>
                     <div class="sister-box__detail">
-                        <p lang="en">Struktur organisasi WIKRAMA-ORBIT terdiri atas Pembina OSIS, Dewan Penasihat, Majelis Perwakilan Rakyat (MPR), Dewan Harian, serta 10 Koordinator Seksi Bidang yang saling bersinergi melayani seluruh warga SMKS Wikrama Bogor.</p>
+                        <p lang="en">Struktur organisasi WIKRAMA-ORBIT terdiri atas Pembina OSIS, Dewan Penasihat, Majelis Permusyawaratan Rayon (MPR), Dewan Harian, serta 10 Koordinator Seksi Bidang yang saling bersinergi melayani seluruh warga SMKS Wikrama Bogor.</p>
                     </div>
                 </div>
             </div>
@@ -714,7 +1107,7 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
         </h2>
         <p data-toggle-class="once" lang="en">
             <span>Setiap siswa SMKS Wikrama Bogor berhak menyalurkan aspirasi dan berpartisipasi aktif dalam evaluasi program kerja.</span>
-            <span>Aspirasi yang masuk melalui platform WIKRAMA-ORBIT ditinjau langsung oleh Majelis Perwakilan Rakyat (MPR) secara terbuka.</span>
+            <span>Aspirasi yang masuk melalui platform WIKRAMA-ORBIT ditinjau langsung oleh Majelis Permusyawaratan Rayon (MPR) secara terbuka.</span>
             <span>Transparansi pelaporan, voting live event real-time, serta monitoring kedisiplinan GDS memastikan setiap suara siswa didengar dan ditindaklanjuti.</span>
         </p>
     </div>
@@ -1152,7 +1545,216 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
             <p class="m-drawer-copyright" translate="no" lang="en">&copy; WIKRAMA-ORBIT — OSIS-MPR SMKS Wikrama Bogor </p>
         </div>
     </div>
-</div><svg class="symbols" style="display:none;"><symbol id="i-arw-md" viewBox="0 0 11 8" fill="none"><path d="M10.354 4.354a.5.5 0 0 0 0-.708L7.172.464a.5.5 0 1 0-.708.708L9.293 4 6.464 6.828a.5.5 0 1 0 .708.708zM0 4v.5h10v-1H0z" fill="currentColor" /></symbol><symbol id="i-arw-sm" viewBox="0 0 7 8" fill="none"><path d="M6.289 4.354a.5.5 0 0 0 0-.708L3.107.464a.5.5 0 0 0-.707.708L5.228 4 2.4 6.828a.5.5 0 1 0 .707.708zM0 4v.5h5.935v-1H0z" fill="currentColor" /></symbol><symbol id="i-arw-md-02" viewBox="0 0 39 21" fill="none"><path d="m39 10.5068-17.25 9.959v-6.459h-21.75v-5.99996h21.75v-7.458988z" fill="currentColor" /></symbol><symbol id="i-arw-tri" viewBox="0 0 10 14" fill="none"><path d="m1 12.97 7.677-5.986L1 1" stroke="currentColor" stroke-miterlimit="10" /></symbol><symbol id="i-blank" viewBox="0 0 14 11" fill="none"><path d="M11 3V0H0v8h3v3h11V3zm2 7H4V8h7V4h2zM1 1h9v6H1z" fill="currentColor"/></symbol><symbol id="i-calendar" viewBox="0 0 22 26" fill="none"><path d="M6.122.013V3.08h9.861V.013h1.351V3.08h2.444c.63 0 1.156.21 1.578.632.42.421.631.947.631 1.577v17.557c0 .63-.21 1.155-.631 1.577-.422.421-.948.632-1.578.632H2.222c-.63 0-1.156-.21-1.577-.632-.422-.422-.632-.947-.632-1.577V5.289c0-.63.21-1.156.632-1.577.421-.422.947-.632 1.577-.632h2.444V.013zm-4.76 22.833c0 .215.09.412.269.59.178.179.375.27.59.27h17.557c.216 0 .413-.091.591-.27.178-.178.269-.375.269-.59v-12.07H1.362zM5.5 18.839c.28 0 .525.104.733.312.209.209.312.454.312.734 0 .28-.104.524-.312.732-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.003 1.003 0 0 1-.312-.732c0-.28.103-.525.312-.734.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.454.312.734s-.103.524-.312.732c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.003 1.003 0 0 1-.312-.732c0-.28.103-.525.312-.734.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.454.312.734s-.104.524-.312.732c-.208.209-.453.313-.733.313s-.525-.104-.733-.313c-.208-.208-.312-.452-.312-.732s.103-.525.312-.734c.208-.208.453-.312.733-.312zm-11-5.288c.28 0 .525.104.733.312.209.209.312.453.312.733a1 1 0 0 1-.312.733c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.004 1.004 0 0 1-.312-.733c0-.28.103-.524.312-.733.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.453.312.733a1 1 0 0 1-.312.733c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.004 1.004 0 0 1-.312-.733c0-.28.103-.524.312-.733.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.453.312.733a1 1 0 0 1-.312.733c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.004 1.004 0 0 1-.312-.733c0-.28.103-.524.312-.733.208-.208.453-.312.733-.312zM2.222 4.43c-.216 0-.413.09-.591.268a.89.89 0 0 0-.243.4v-.656h-.026v4.984h19.276V5.289c0-.216-.09-.413-.269-.59s-.375-.27-.59-.27z" fill="currentColor" /></symbol><symbol id="i-download" viewBox="0 0 9 10" fill="none"><g fill="currentColor"><path d="m8 7.34961c.276 0 .49977.22405.5.5v1.90039h-8v-1.90039c.000231-.27595.224-.5.5-.5s.49977.22405.5.5v.90039h6v-.90039c.00023-.27595.224-.5.5-.5zm-3-2.55664 2.32812-2.32813c.19527-.19526.51177-.19526.70704 0 .19526.19527.19526.51177 0 .70704l-3.18164 3.18164c-.19527.19526-.51177.19526-.70704 0l-3.181636-3.18164c-.195262-.19527-.195262-.51177 0-.70704.195266-.19526.511766-.19526.707036 0l2.32812 2.32813v-4.79297h1z" /><path d="m8 7.34961c.276 0 .49977.22405.5.5v1.90039h-8v-1.90039c.000231-.27595.224-.5.5-.5s.49977.22405.5.5v.90039h6v-.90039c.00023-.27595.224-.5.5-.5zm-3-2.55664 2.32812-2.32813c.19527-.19526.51177-.19526.70704 0 .19526.19527.19526.51177 0 .70704l-3.18164 3.18164c-.19527.19526-.51177.19526-.70704 0l-3.181636-3.18164c-.195262-.19527-.195262-.51177 0-.70704.195266-.19526.511766-.19526.707036 0l2.32812 2.32813v-4.79297h1z" /><path d="m8 7.34961c.276 0 .49977.22405.5.5v1.90039h-8v-1.90039c.000231-.27595.224-.5.5-.5s.49977.22405.5.5v.90039h6v-.90039c.00023-.27595.224-.5.5-.5zm-3-2.55664 2.32812-2.32813c.19527-.19526.51177-.19526.70704 0 .19526.19527.19526.51177 0 .70704l-3.18164 3.18164c-.19527.19526-.51177.19526-.70704 0l-3.181636-3.18164c-.195262-.19527-.195262-.51177 0-.70704.195266-.19526.511766-.19526.707036 0l2.32812 2.32813v-4.79297h1z" /></g></symbol><symbol id="i-global" viewBox="0 0 16 16" fill="none"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width=".75"><path d="M7.98 15.24c3.856 0 6.982-3.188 6.982-7.12S11.836 1 7.98 1C4.125 1 1 4.188 1 8.12s3.125 7.12 6.98 7.12zM1 8.12h13.953"/><path d="M13.77 4.16c-1.649.357-3.632.561-5.773.561-2.14 0-4.106-.204-5.74-.552m-.025 7.911c1.641-.358 3.632-.561 5.765-.561 2.133 0 4.107.203 5.74.552M7.98 15.232V1"/><path d="M4.983 1.705c-.564 1.819-.883 4.02-.883 6.39s.32 4.545.875 6.355m5.886-12.745c.564 1.819.884 4.02.884 6.39s-.32 4.545-.875 6.355"/></g><</symbol><symbol id="i-important" viewBox="0 0 16 16" fill="none"><path d="M8 12.261a.961.961 0 0 1-.707-.295c-.197-.196-.295-.43-.295-.707s.098-.51.295-.707c.197-.197.43-.295.707-.295s.51.098.707.295c.197.197.296.43.296.707s-.099.51-.296.707a.961.961 0 0 1-.707.295zm-.959-2.92V3.745h1.912v5.602H7.041z" fill="currentColor" /></symbol><symbol id="i-mail" viewBox="0 0 15 11" fill="none"><path d="M1.233 10.844a1.19 1.19 0 0 1-.873-.36A1.19 1.19 0 0 1 0 9.61V1.384c0-.343.12-.633.36-.87.24-.24.53-.359.873-.359h12.123c.343 0 .634.12.874.36s.36.532.36.875v8.225c0 .343-.12.633-.36.871s-.531.357-.874.357zM7.295 6.06.983 2.34v7.27a.25.25 0 0 0 .07.181.25.25 0 0 0 .182.071h12.12a.246.246 0 0 0 .181-.07.246.246 0 0 0 .07-.182V2.34zm0-1.302 6.17-3.619H1.124zM.983 2.341V1.14v8.47a.25.25 0 0 0 .07.181.246.246 0 0 0 .182.071H.983z" fill="currentColor" /></symbol><symbol id="i-sns-facebook" viewBox="0 0 24 25" fill="none"><path d="M24 12.261C24 5.618 18.627.232 12 .232S0 5.618 0 12.262a12.028 12.028 0 0 0 9.101 11.674v-7.999H6.627v-3.676H9.1v-1.584c0-4.094 1.848-5.992 5.858-5.992.76 0 2.073.15 2.61.3v3.331c-.284-.03-.776-.045-1.387-.045-1.968 0-2.728.748-2.728 2.69v1.3h3.92l-.674 3.676h-3.246v8.265C19.396 23.482 24 18.412 24 12.262z" fill="currentColor" /></symbol><symbol id="i-sns-instagram" viewBox="0 0 24 25" fill="none"><path d="M12 2.391c3.204 0 3.584.012 4.85.07 1.17.053 1.805.249 2.227.413.56.217.96.477 1.38.896.42.42.68.819.898 1.378.164.423.36 1.057.413 2.226.058 1.264.07 1.643.07 4.843s-.012 3.58-.07 4.843c-.053 1.169-.249 1.803-.413 2.226-.218.56-.478.958-.898 1.378a3.72 3.72 0 0 1-1.38.896c-.422.164-1.058.36-2.228.413-1.265.057-1.645.07-4.849.07s-3.584-.013-4.85-.07c-1.17-.054-1.805-.249-2.227-.413a3.721 3.721 0 0 1-1.38-.896 3.72 3.72 0 0 1-.898-1.379c-.164-.422-.36-1.056-.413-2.225-.058-1.264-.07-1.643-.07-4.843s.012-3.58.07-4.843c.054-1.169.249-1.803.413-2.226.218-.56.478-.959.898-1.378.42-.42.82-.68 1.38-.896.422-.165 1.058-.36 2.228-.413 1.265-.057 1.645-.07 4.849-.07zm0-2.159c-3.259 0-3.668.014-4.948.072-1.277.058-2.15.261-2.912.557a5.885 5.885 0 0 0-2.126 1.383A5.871 5.871 0 0 0 .63 4.367C.333 5.129.13 6 .072 7.276.014 8.554 0 8.962 0 12.217s.014 3.663.072 4.942c.058 1.276.261 2.147.558 2.909a5.876 5.876 0 0 0 1.384 2.122 5.887 5.887 0 0 0 2.126 1.383c.763.296 1.635.5 2.912.557 1.28.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 1.277-.058 2.15-.26 2.912-.557a5.886 5.886 0 0 0 2.126-1.383 5.879 5.879 0 0 0 1.384-2.122c.297-.763.5-1.634.558-2.91.058-1.278.072-1.686.072-4.94 0-3.256-.014-3.664-.072-4.942-.058-1.276-.261-2.147-.558-2.91a5.878 5.878 0 0 0-1.384-2.122A5.89 5.89 0 0 0 19.86.86c-.763-.296-1.635-.499-2.912-.557C15.668.246 15.259.232 12 .232zm0 5.83a6.158 6.158 0 0 0-6.162 6.155c0 3.4 2.759 6.155 6.162 6.155a6.158 6.158 0 0 0 6.162-6.155A6.158 6.158 0 0 0 12 6.063zm0 10.15c-2.209 0-4-1.788-4-3.995s1.791-3.995 4-3.995 4 1.788 4 3.995-1.791 3.995-4 3.995zm6.405-11.83a1.439 1.439 0 1 0 1.44 1.438c0-.795-.644-1.438-1.44-1.438z" fill="currentColor" /></symbol></svg><script id="main-script-js" src="/sites/meikei/js/main.js?ver=20261208222531&#038;ver=1.0.18"></script>
+</div><svg class="symbols" style="display:none;"><symbol id="i-arw-md" viewBox="0 0 11 8" fill="none"><path d="M10.354 4.354a.5.5 0 0 0 0-.708L7.172.464a.5.5 0 1 0-.708.708L9.293 4 6.464 6.828a.5.5 0 1 0 .708.708zM0 4v.5h10v-1H0z" fill="currentColor" /></symbol><symbol id="i-arw-sm" viewBox="0 0 7 8" fill="none"><path d="M6.289 4.354a.5.5 0 0 0 0-.708L3.107.464a.5.5 0 0 0-.707.708L5.228 4 2.4 6.828a.5.5 0 1 0 .707.708zM0 4v.5h5.935v-1H0z" fill="currentColor" /></symbol><symbol id="i-arw-md-02" viewBox="0 0 39 21" fill="none"><path d="m39 10.5068-17.25 9.959v-6.459h-21.75v-5.99996h21.75v-7.458988z" fill="currentColor" /></symbol><symbol id="i-arw-tri" viewBox="0 0 10 14" fill="none"><path d="m1 12.97 7.677-5.986L1 1" stroke="currentColor" stroke-miterlimit="10" /></symbol><symbol id="i-blank" viewBox="0 0 14 11" fill="none"><path d="M11 3V0H0v8h3v3h11V3zm2 7H4V8h7V4h2zM1 1h9v6H1z" fill="currentColor"/></symbol><symbol id="i-calendar" viewBox="0 0 22 26" fill="none"><path d="M6.122.013V3.08h9.861V.013h1.351V3.08h2.444c.63 0 1.156.21 1.578.632.42.421.631.947.631 1.577v17.557c0 .63-.21 1.155-.631 1.577-.422.421-.948.632-1.578.632H2.222c-.63 0-1.156-.21-1.577-.632-.422-.422-.632-.947-.632-1.577V5.289c0-.63.21-1.156.632-1.577.421-.422.947-.632 1.577-.632h2.444V.013zm-4.76 22.833c0 .215.09.412.269.59.178.179.375.27.59.27h17.557c.216 0 .413-.091.591-.27.178-.178.269-.375.269-.59v-12.07H1.362zM5.5 18.839c.28 0 .525.104.733.312.209.209.312.454.312.734 0 .28-.104.524-.312.732-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.003 1.003 0 0 1-.312-.732c0-.28.103-.525.312-.734.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.454.312.734s-.103.524-.312.732c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.003 1.003 0 0 1-.312-.732c0-.28.103-.525.312-.734.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.454.312.734s-.104.524-.312.732c-.208.209-.453.313-.733.313s-.525-.104-.733-.313c-.208-.208-.312-.452-.312-.732s.103-.525.312-.734c.208-.208.453-.312.733-.312zm-11-5.288c.28 0 .525.104.733.312.209.209.312.453.312.733a1 1 0 0 1-.312.733c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.004 1.004 0 0 1-.312-.733c0-.28.103-.524.312-.733.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.453.312.733a1 1 0 0 1-.312.733c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.004 1.004 0 0 1-.312-.733c0-.28.103-.524.312-.733.208-.208.453-.312.733-.312zm5.5 0c.28 0 .525.104.733.312.209.209.312.453.312.733a1 1 0 0 1-.312.733c-.208.209-.453.313-.733.313s-.525-.104-.733-.313a1.004 1.004 0 0 1-.312-.733c0-.28.103-.524.312-.733.208-.208.453-.312.733-.312zM2.222 4.43c-.216 0-.413.09-.591.268a.89.89 0 0 0-.243.4v-.656h-.026v4.984h19.276V5.289c0-.216-.09-.413-.269-.59s-.375-.27-.59-.27z" fill="currentColor" /></symbol><symbol id="i-download" viewBox="0 0 9 10" fill="none"><g fill="currentColor"><path d="m8 7.34961c.276 0 .49977.22405.5.5v1.90039h-8v-1.90039c.000231-.27595.224-.5.5-.5s.49977.22405.5.5v.90039h6v-.90039c.00023-.27595.224-.5.5-.5zm-3-2.55664 2.32812-2.32813c.19527-.19526.51177-.19526.70704 0 .19526.19527.19526.51177 0 .70704l-3.18164 3.18164c-.19527.19526-.51177.19526-.70704 0l-3.181636-3.18164c-.195262-.19527-.195262-.51177 0-.70704.195266-.19526.511766-.19526.707036 0l2.32812 2.32813v-4.79297h1z" /><path d="m8 7.34961c.276 0 .49977.22405.5.5v1.90039h-8v-1.90039c.000231-.27595.224-.5.5-.5s.49977.22405.5.5v.90039h6v-.90039c.00023-.27595.224-.5.5-.5zm-3-2.55664 2.32812-2.32813c.19527-.19526.51177-.19526.70704 0 .19526.19527.19526.51177 0 .70704l-3.18164 3.18164c-.19527.19526-.51177.19526-.70704 0l-3.181636-3.18164c-.195262-.19527-.195262-.51177 0-.70704.195266-.19526.511766-.19526.707036 0l2.32812 2.32813v-4.79297h1z" /><path d="m8 7.34961c.276 0 .49977.22405.5.5v1.90039h-8v-1.90039c.000231-.27595.224-.5.5-.5s.49977.22405.5.5v.90039h6v-.90039c.00023-.27595.224-.5.5-.5zm-3-2.55664 2.32812-2.32813c.19527-.19526.51177-.19526.70704 0 .19526.19527.19526.51177 0 .70704l-3.18164 3.18164c-.19527.19526-.51177.19526-.70704 0l-3.181636-3.18164c-.195262-.19527-.195262-.51177 0-.70704.195266-.19526.511766-.19526.707036 0l2.32812 2.32813v-4.79297h1z" /></g></symbol><symbol id="i-global" viewBox="0 0 16 16" fill="none"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width=".75"><path d="M7.98 15.24c3.856 0 6.982-3.188 6.982-7.12S11.836 1 7.98 1C4.125 1 1 4.188 1 8.12s3.125 7.12 6.98 7.12zM1 8.12h13.953"/><path d="M13.77 4.16c-1.649.357-3.632.561-5.773.561-2.14 0-4.106-.204-5.74-.552m-.025 7.911c1.641-.358 3.632-.561 5.765-.561 2.133 0 4.107.203 5.74.552M7.98 15.232V1"/><path d="M4.983 1.705c-.564 1.819-.883 4.02-.883 6.39s.32 4.545.875 6.355m5.886-12.745c.564 1.819.884 4.02.884 6.39s-.32 4.545-.875 6.355"/></g><</symbol><symbol id="i-important" viewBox="0 0 16 16" fill="none"><path d="M8 12.261a.961.961 0 0 1-.707-.295c-.197-.196-.295-.43-.295-.707s.098-.51.295-.707c.197-.197.43-.295.707-.295s.51.098.707.295c.197.197.296.43.296.707s-.099.51-.296.707a.961.961 0 0 1-.707.295zm-.959-2.92V3.745h1.912v5.602H7.041z" fill="currentColor" /></symbol><symbol id="i-mail" viewBox="0 0 15 11" fill="none"><path d="M1.233 10.844a1.19 1.19 0 0 1-.873-.36A1.19 1.19 0 0 1 0 9.61V1.384c0-.343.12-.633.36-.87.24-.24.53-.359.873-.359h12.123c.343 0 .634.12.874.36s.36.532.36.875v8.225c0 .343-.12.633-.36.871s-.531.357-.874.357zM7.295 6.06.983 2.34v7.27a.25.25 0 0 0 .07.181.25.25 0 0 0 .182.071h12.12a.246.246 0 0 0 .181-.07.246.246 0 0 0 .07-.182V2.34zm0-1.302 6.17-3.619H1.124zM.983 2.341V1.14v8.47a.25.25 0 0 0 .07.181.246.246 0 0 0 .182.071H.983z" fill="currentColor" /></symbol><symbol id="i-sns-facebook" viewBox="0 0 24 25" fill="none"><path d="M24 12.261C24 5.618 18.627.232 12 .232S0 5.618 0 12.262a12.028 12.028 0 0 0 9.101 11.674v-7.999H6.627v-3.676H9.1v-1.584c0-4.094 1.848-5.992 5.858-5.992.76 0 2.073.15 2.61.3v3.331c-.284-.03-.776-.045-1.387-.045-1.968 0-2.728.748-2.728 2.69v1.3h3.92l-.674 3.676h-3.246v8.265C19.396 23.482 24 18.412 24 12.262z" fill="currentColor" /></symbol><symbol id="i-sns-instagram" viewBox="0 0 24 25" fill="none"><path d="M12 2.391c3.204 0 3.584.012 4.85.07 1.17.053 1.805.249 2.227.413.56.217.96.477 1.38.896.42.42.68.819.898 1.378.164.423.36 1.057.413 2.226.058 1.264.07 1.643.07 4.843s-.012 3.58-.07 4.843c-.053 1.169-.249 1.803-.413 2.226-.218.56-.478.958-.898 1.378a3.72 3.72 0 0 1-1.38.896c-.422.164-1.058.36-2.228.413-1.265.057-1.645.07-4.849.07s-3.584-.013-4.85-.07c-1.17-.054-1.805-.249-2.227-.413a3.721 3.721 0 0 1-1.38-.896 3.72 3.72 0 0 1-.898-1.379c-.164-.422-.36-1.056-.413-2.225-.058-1.264-.07-1.643-.07-4.843s.012-3.58.07-4.843c.054-1.169.249-1.803.413-2.226.218-.56.478-.959.898-1.378.42-.42.82-.68 1.38-.896.422-.165 1.058-.36 2.228-.413 1.265-.057 1.645-.07 4.849-.07zm0-2.159c-3.259 0-3.668.014-4.948.072-1.277.058-2.15.261-2.912.557a5.885 5.885 0 0 0-2.126 1.383A5.871 5.871 0 0 0 .63 4.367C.333 5.129.13 6 .072 7.276.014 8.554 0 8.962 0 12.217s.014 3.663.072 4.942c.058 1.276.261 2.147.558 2.909a5.876 5.876 0 0 0 1.384 2.122 5.887 5.887 0 0 0 2.126 1.383c.763.296 1.635.5 2.912.557 1.28.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 1.277-.058 2.15-.26 2.912-.557a5.886 5.886 0 0 0 2.126-1.383 5.879 5.879 0 0 0 1.384-2.122c.297-.763.5-1.634.558-2.91.058-1.278.072-1.686.072-4.94 0-3.256-.014-3.664-.072-4.942-.058-1.276-.261-2.147-.558-2.91a5.878 5.878 0 0 0-1.384-2.122A5.89 5.89 0 0 0 19.86.86c-.763-.296-1.635-.499-2.912-.557C15.668.246 15.259.232 12 .232zm0 5.83a6.158 6.158 0 0 0-6.162 6.155c0 3.4 2.759 6.155 6.162 6.155a6.158 6.158 0 0 0 6.162-6.155A6.158 6.158 0 0 0 12 6.063zm0 10.15c-2.209 0-4-1.788-4-3.995s1.791-3.995 4-3.995 4 1.788 4 3.995-1.791 3.995-4 3.995zm6.405-11.83a1.439 1.439 0 1 0 1.44 1.438c0-.795-.644-1.438-1.44-1.438z" fill="currentColor" /></symbol></svg>@if($ongoingEvents->isNotEmpty())
+@php $heroLiveEvent = $ongoingEvents->first(); @endphp
+<div class="m-live-doodle-float">
+    <a href="{{ route('live-events.show', $heroLiveEvent->id) }}" class="doodle-live-pill" title="Sedang Berlangsung: {{ $heroLiveEvent->judul }}">
+        <span class="doodle-live-pill__stage" aria-hidden="true">
+            <svg class="doodle-flame-svg" viewBox="0 0 24 28" fill="none">
+                <path d="M12.5 2C12.5 2 18.8 7.5 18.8 14.2C18.8 19.6 15.2 24 10.6 24C6.2 24 3 20.4 3 15.8C3 12.1 5.4 8.7 7.2 7.2C7.1 9.5 8.2 11 9.6 11.4C8.9 7.8 10.5 4.4 12.5 2Z" fill="#F97316"/>
+                <path class="doodle-flame-inner" d="M11.6 8.2C11.6 8.2 15.6 11.9 15.6 16.1C15.6 19.5 13.4 22.1 10.8 22.1C8.3 22.1 6.4 20 6.4 17.2C6.4 15.2 7.6 13.4 8.7 12.5C8.7 13.9 9.5 14.7 10.3 14.9C9.9 12.8 10.5 10.2 11.6 8.2Z" fill="#FDE047"/>
+                <circle class="doodle-spark-dot" cx="19" cy="6" r="1.4" fill="#FEF08A"/>
+            </svg>
+            <svg class="doodle-ball-svg" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10.2" fill="#FFFFFF" stroke="#00175C" stroke-width="1.6"/>
+                <polygon points="12,7.2 15.6,9.8 14.2,14 9.8,14 8.4,9.8" fill="#00175C"/>
+                <path d="M12 7.2V2.2M15.6 9.8L20.4 8.2M14.2 14L17.4 19.4M9.8 14L6.6 19.4M8.4 9.8L3.6 8.2" stroke="#00175C" stroke-width="1.35" stroke-linecap="round"/>
+            </svg>
+        </span>
+        <span class="doodle-live-pill__label" lang="en">Live Event</span>
+        <span class="doodle-live-pill__count">
+            <span class="doodle-live-pulse"></span>
+            <span>{{ $ongoingEvents->count() }}</span>
+        </span>
+    </a>
+</div>
+
+<canvas id="wikramaDoodleConfetti" aria-hidden="true"></canvas>
+<div id="wikramaDoodleBall" aria-hidden="true">
+    <svg viewBox="0 0 48 48" width="100%" height="100%" fill="none">
+        <defs>
+            <radialGradient id="doodleBallGlow" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="75%" stop-color="#E2E8F0"/>
+                <stop offset="100%" stop-color="#94A3B8"/>
+            </radialGradient>
+        </defs>
+        <circle cx="24" cy="24" r="21" fill="url(#doodleBallGlow)" stroke="#00175C" stroke-width="2.5"/>
+        <polygon points="24,14 32,20 29,29 19,29 16,20" fill="#00175C"/>
+        <path d="M24 14V3M32 20L43 16M29 29L36 41M19 29L12 41M16 20L5 16" stroke="#00175C" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="40" cy="8" r="3" fill="#F97316"/>
+        <circle cx="8" cy="36" r="2.2" fill="#FACC15"/>
+    </svg>
+</div>
+
+<aside id="wikramaLiveToast" class="wikrama-live-toast" role="status" aria-live="polite">
+    <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;padding-top:0.2rem;">
+        <svg class="doodle-flame-svg" viewBox="0 0 24 28" fill="none">
+            <path d="M12.5 2C12.5 2 18.8 7.5 18.8 14.2C18.8 19.6 15.2 24 10.6 24C6.2 24 3 20.4 3 15.8C3 12.1 5.4 8.7 7.2 7.2C7.1 9.5 8.2 11 9.6 11.4C8.9 7.8 10.5 4.4 12.5 2Z" fill="#F97316"/>
+            <path class="doodle-flame-inner" d="M11.6 8.2C11.6 8.2 15.6 11.9 15.6 16.1C15.6 19.5 13.4 22.1 10.8 22.1C8.3 22.1 6.4 20 6.4 17.2C6.4 15.2 7.6 13.4 8.7 12.5C8.7 13.9 9.5 14.7 10.3 14.9C9.9 12.8 10.5 10.2 11.6 8.2Z" fill="#FDE047"/>
+        </svg>
+        <svg class="doodle-ball-svg" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10.2" fill="#FFFFFF" stroke="#00175C" stroke-width="1.6"/>
+            <polygon points="12,7.2 15.6,9.8 14.2,14 9.8,14 8.4,9.8" fill="#00175C"/>
+            <path d="M12 7.2V2.2M15.6 9.8L20.4 8.2M14.2 14L17.4 19.4M9.8 14L6.6 19.4M8.4 9.8L3.6 8.2" stroke="#00175C" stroke-width="1.35" stroke-linecap="round"/>
+        </svg>
+    </div>
+    <div style="flex:1;min-width:0;">
+        <div class="wikrama-live-toast__eyebrow">
+            <span class="doodle-live-pulse"></span>
+            <span>Sedang Berlangsung Sekarang</span>
+        </div>
+        <div class="wikrama-live-toast__title">{{ $heroLiveEvent->judul }}</div>
+        <div class="wikrama-live-toast__actions">
+            <a href="{{ route('live-events.show', $heroLiveEvent->id) }}" class="wikrama-live-toast__btn">
+                <span>Buka Event &rarr;</span>
+            </a>
+            @if($ongoingEvents->count() > 1)
+                <a href="/live-events" class="wikrama-live-toast__more">
+                    +{{ $ongoingEvents->count() - 1 }} event aktif lainnya
+                </a>
+            @endif
+        </div>
+    </div>
+    <button type="button" class="wikrama-live-toast__close" aria-label="Tutup pemberitahuan" onclick="document.getElementById('wikramaLiveToast').classList.remove('is-visible')">&times;</button>
+</aside>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var toast = document.getElementById('wikramaLiveToast');
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    setTimeout(function () {
+        if (toast) toast.classList.add('is-visible');
+    }, 950);
+
+    setTimeout(function () {
+        if (toast) toast.classList.remove('is-visible');
+    }, 12000);
+
+    if (reducedMotion) return;
+
+    function launchEntryConfetti() {
+        var canvas = document.getElementById('wikramaDoodleConfetti');
+        if (!canvas) return;
+        var ctx = canvas.getContext('2d');
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.scale(dpr, dpr);
+
+        var colors = ['#00175c', '#6194d3', '#f97316', '#ef4444', '#facc15', '#10b981', '#ffffff'];
+        var pieces = [];
+        var total = 88;
+
+        for (var i = 0; i < total; i++) {
+            var fromLeft = i % 2 === 0;
+            var angle = fromLeft
+                ? (-Math.PI / 3 + (Math.random() - 0.5) * 0.75)
+                : (-2 * Math.PI / 3 + (Math.random() - 0.5) * 0.75);
+            var speed = 9 + Math.random() * 11;
+            pieces.push({
+                x: fromLeft ? w * 0.08 : w * 0.92,
+                y: h * 0.62 + (Math.random() - 0.5) * 80,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 4,
+                w: 7 + Math.random() * 6,
+                h: 4 + Math.random() * 5,
+                color: colors[i % colors.length],
+                rot: Math.random() * Math.PI * 2,
+                vr: (Math.random() - 0.5) * 0.24,
+                alpha: 1,
+                circle: i % 5 === 0
+            });
+        }
+
+        var start = performance.now();
+        function frame(now) {
+            var elapsed = now - start;
+            ctx.clearRect(0, 0, w, h);
+
+            var alive = false;
+            for (var i = 0; i < pieces.length; i++) {
+                var p = pieces[i];
+                p.vy += 0.34;
+                p.vx *= 0.992;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.rot += p.vr;
+                if (elapsed > 2600) {
+                    p.alpha = Math.max(0, 1 - (elapsed - 2600) / 1100);
+                }
+                if (p.alpha > 0.01 && p.y < h + 40) {
+                    alive = true;
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha;
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    if (p.circle) {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.w * 0.45, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    }
+                    ctx.restore();
+                }
+            }
+
+            if (alive && elapsed < 3900) {
+                requestAnimationFrame(frame);
+            } else {
+                canvas.style.opacity = '0';
+                setTimeout(function () {
+                    if (canvas && canvas.parentNode) canvas.parentNode.removeChild(canvas);
+                }, 650);
+            }
+        }
+        requestAnimationFrame(frame);
+    }
+
+    function launchBouncingBall() {
+        var ball = document.getElementById('wikramaDoodleBall');
+        if (!ball) return;
+        var w = window.innerWidth;
+        var h = window.innerHeight;
+        var start = performance.now();
+        var duration = 2900;
+
+        function animateBall(now) {
+            var t = Math.min(1, (now - start) / duration);
+            var x = -60 + (w * 0.86 + 60) * t;
+            var bounceCurve = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t * 0.55);
+            var baseArc = h * (0.28 - 0.21 * t);
+            var y = baseArc + (1 - bounceCurve) * (h * 0.22) * (1 - t * 0.7);
+            var scale = 1 - 0.55 * Math.max(0, t - 0.65) / 0.35;
+            var rot = t * 880;
+            var alpha = t < 0.08 ? t / 0.08 : (t > 0.82 ? Math.max(0, 1 - (t - 0.82) / 0.18) : 1);
+
+            ball.style.opacity = String(alpha);
+            ball.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + rot.toFixed(1) + 'deg) scale(' + scale.toFixed(2) + ')';
+
+            if (t < 1) {
+                requestAnimationFrame(animateBall);
+            } else if (ball.parentNode) {
+                ball.parentNode.removeChild(ball);
+            }
+        }
+        requestAnimationFrame(animateBall);
+    }
+
+    setTimeout(function () {
+        launchEntryConfetti();
+        launchBouncingBall();
+    }, 950);
+});
+</script>
+@endif
+
+<script id="main-script-js" src="/sites/meikei/js/main.js?ver=20261208222531&#038;ver=1.0.18"></script>
 </body>
 
 </html>

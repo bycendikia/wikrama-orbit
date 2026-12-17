@@ -13,7 +13,7 @@ class KeuanganExport implements FromCollection, WithHeadings, WithMapping, Shoul
 {
     public function collection(): Enumerable
     {
-        return Keuangan::with('kegiatan:id,title')
+        return Keuangan::with(['kegiatan:id,title', 'user'])
             ->orderBy('created_at', 'desc')
             ->get();
     }
@@ -42,7 +42,7 @@ class KeuanganExport implements FromCollection, WithHeadings, WithMapping, Shoul
             $row->kategori,
             $row->jumlah,
             $row->keterangan,
-            $row->dicatat_oleh,
+            $row->user?->name ?? '-',
         ];
     }
 }

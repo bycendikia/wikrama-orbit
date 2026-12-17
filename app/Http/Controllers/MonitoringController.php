@@ -1,81 +1,148 @@
 <?php
+
 namespace App\Http\Controllers;
-use App\Models\User;
+
 use App\Models\AbsensiGds;
+use App\Models\Angkatan;
+use App\Models\Jabatan;
 use App\Models\PelanggaranGds;
+use App\Models\Rayon;
+use App\Models\Rombel;
+use App\Models\SeksiBidang;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class MonitoringController extends Controller
 {
-    private $manageRoles = ['pembina', 'dewan_penasihat', 'dewan_harian'];
-    private $viewRoles   = ['pembina', 'dewan_penasihat', 'mpr', 'dewan_harian', 'koordinator_bidang'];
-
-    private function checkView() {
-        if (!Auth::check() || !in_array(Auth::user()->role, $this->viewRoles)) abort(403);
+    private function checkView(): void
+    {
+        if (!Auth::check() || Auth::user()->isWarga()) {
+            abort(403);
+        }
     }
 
-    private function checkManage() {
-        if (!Auth::check() || !in_array(Auth::user()->role, $this->manageRoles)) abort(403);
+    private function checkCru(): void
+    {
+        if (!Auth::check() || !Auth::user()->canCruMembers()) {
+            abort(403, 'Hanya Sekretaris Umum, Sekretaris 1, Sekretaris 2, atau Pembina yang dapat mengelola data anggota.');
+        }
+    }
+
+    private function checkToggleAktif(): void
+    {
+        if (!Auth::check() || !Auth::user()->canToggleAktifMembers()) {
+            abort(403, 'Hanya Sekretaris Umum, Ketua Umum, atau Pembina yang dapat mengaktifkan/menonaktifkan anggota.');
+        }
+    }
+
+    private function checkDeleteOrReset(): void
+    {
+        if (!Auth::check() || !Auth::user()->canDeleteOrResetMembers()) {
+            abort(403, 'Hanya Sekretaris Umum atau Pembina yang dapat menghapus atau mereset password anggota.');
+        }
+    }
+
+    private function masterLists(): array
+    {
+        return [
+            'jabatans'     => Jabatan::where('kelompok', '!=', 'warga')->orderBy('id')->get(),
+            'seksiBidangs' => SeksiBidang::orderBy('nomor')->get(),
+            'angkatans'    => Angkatan::orderBy('nomor', 'desc')->get(),
+            'rombels'      => Rombel::with('jurusan')->orderBy('nama')->get(),
+            'rayons'       => Rayon::with('pembimbingSiswa')->orderBy('nama')->get(),
+        ];
     }
 
     public function index(Request $request)
     {
         $this->checkView();
 
-        $query = User::where('role', '!=', 'warga');
+        $query = User::whereHas('jabatan', fn ($q) => $q->where('kelompok', '!=', 'warga'));
 
-        if ($request->filled('role'))     $query->where('role', $request->role);
-        if ($request->filled('bidang'))   $query->where('bidang', $request->bidang);
-        if ($request->filled('is_aktif')) $query->where('is_aktif', $request->is_aktif);
+        if ($request->filled('jabatan_id')) {
+            $query->where('jabatan_id', $request->jabatan_id);
+        }
+        if ($request->filled('kelompok')) {
+            $query->whereHas('jabatan', fn ($q) => $q->where('kelompok', $request->kelompok));
+        }
+        if ($request->filled('seksi_bidang_id')) {
+            $query->where('seksi_bidang_id', $request->seksi_bidang_id);
+        }
+        if ($request->filled('angkatan_id')) {
+            $query->where('angkatan_id', $request->angkatan_id);
+        }
+        if ($request->filled('jenis_kelamin')) {
+            $query->where('jenis_kelamin', $request->jenis_kelamin);
+        }
+        if ($request->filled('is_aktif')) {
+            $query->where('is_aktif', $request->is_aktif);
+        }
         if ($request->filled('search')) {
-            $query->where(function($q) use ($request) {
-                $q->where('name', 'LIKE', '%'.$request->search.'%')
-                  ->orWhere('jabatan', 'LIKE', '%'.$request->search.'%')
-                  ->orWhere('username', 'LIKE', '%'.$request->search.'%');
+            $s = '%' . $request->search . '%';
+            $query->where(function ($q) use ($s) {
+                $q->where('name', 'LIKE', $s)
+                    ->orWhere('username', 'LIKE', $s)
+                    ->orWhere('nis', 'LIKE', $s)
+                    ->orWhereHas('jabatan', fn ($sub) => $sub->where('nama', 'LIKE', $s));
             });
         }
 
-        $anggota = $query->orderByRaw("CASE role
-            WHEN 'pembina' THEN 1
-            WHEN 'dewan_penasihat' THEN 2
-            WHEN 'mpr' THEN 3
-            WHEN 'dewan_harian' THEN 4
-            WHEN 'koordinator_bidang' THEN 5
-            ELSE 6 END")->orderBy('bidang')->get();
+        $anggota = $query->leftJoin('jabatans', 'users.jabatan_id', '=', 'jabatans.id')
+            ->select('users.*')
+            ->orderByRaw("CASE jabatans.kelompok
+                WHEN 'pembina' THEN 1
+                WHEN 'dewan_penasihat' THEN 2
+                WHEN 'mpr' THEN 3
+                WHEN 'dewan_harian' THEN 4
+                WHEN 'koordinator_bidang' THEN 5
+                ELSE 6 END")
+            ->orderBy('users.seksi_bidang_id')
+            ->orderBy('users.name')
+            ->get();
 
-        $total_anggota    = User::where('role', '!=', 'warga')->count();
-        $total_aktif      = User::where('role', '!=', 'warga')->where('is_aktif', 1)->count();
-        $total_absen_gds  = AbsensiGds::where('status_kehadiran', 'tidak_hadir')->count();
+        $orgScope = fn ($q) => $q->where('kelompok', '!=', 'warga');
+        $total_anggota     = User::whereHas('jabatan', $orgScope)->count();
+        $total_aktif       = User::whereHas('jabatan', $orgScope)->where('is_aktif', 1)->count();
+        $total_absen_gds   = AbsensiGds::where('status_kehadiran', 'tidak_hadir')->count();
         $total_pelanggaran = PelanggaranGds::count();
 
-        $canManage = in_array(Auth::user()->role, $this->manageRoles);
+        $user = Auth::user();
+        $canManage        = $user->canCruMembers();
+        $canToggle        = $user->canToggleAktifMembers();
+        $canDeleteOrReset = $user->canDeleteOrResetMembers();
 
-        return view('monitoring.index', compact(
-            'anggota', 'total_anggota', 'total_aktif', 'total_absen_gds', 'total_pelanggaran', 'canManage'
+        return view('monitoring.index', array_merge(
+            $this->masterLists(),
+            compact(
+                'anggota', 'total_anggota', 'total_aktif', 'total_absen_gds',
+                'total_pelanggaran', 'canManage', 'canToggle', 'canDeleteOrReset'
+            )
         ));
     }
 
     public function create()
     {
-        $this->checkManage();
-        return view('monitoring.create');
+        $this->checkCru();
+        return view('monitoring.create', $this->masterLists());
     }
 
     public function store(Request $request)
     {
-        $this->checkManage();
+        $this->checkCru();
 
         $request->validate([
-            'name'     => 'required|string|min:3|max:100',
-            'username' => 'required|string|min:3|max:20|unique:users,username|alpha_dash',
-            'email'    => ['required', 'email', 'unique:users,email', 'regex:/@smkwikrama\.sch\.id$/'],
-            'role'     => 'required|in:pembina,dewan_penasihat,mpr,dewan_harian,koordinator_bidang',
-            'jabatan'  => 'required|string|max:100',
-            'bidang'   => 'nullable|integer|min:0|max:10',
-            'angkatan' => 'nullable|string|max:20',
-            'periode'  => 'nullable|string|max:20',
+            'name'            => 'required|string|min:3|max:100',
+            'username'        => 'required|string|min:3|max:20|unique:users,username|alpha_dash',
+            'email'           => ['required', 'email', 'unique:users,email', 'regex:/@smkwikrama\.sch\.id$/'],
+            'nis'             => 'nullable|string|max:30',
+            'rombel_id'       => 'nullable|integer|exists:rombels,id',
+            'rayon_id'        => 'nullable|integer|exists:rayons,id',
+            'jenis_kelamin'   => 'required|in:L,P',
+            'jabatan_id'      => 'required|integer|exists:jabatans,id',
+            'seksi_bidang_id' => 'nullable|integer|exists:seksi_bidangs,id',
+            'angkatan_id'     => 'nullable|integer|exists:angkatans,id',
         ], [
             'email.regex'         => 'Email harus menggunakan domain @smkwikrama.sch.id',
             'username.alpha_dash' => 'Username hanya boleh huruf, angka, tanda hubung, dan underscore.',
@@ -84,81 +151,87 @@ class MonitoringController extends Controller
         ]);
 
         User::create([
-            'name'      => $request->name,
-            'username'  => $request->username,
-            'email'     => $request->email,
-            'password'  => Hash::make('wikrama2025'),
-            'role'      => $request->role,
-            'jabatan'   => $request->jabatan,
-            'bidang'    => $request->bidang ?? 0,
-            'angkatan'  => $request->angkatan,
-            'periode'   => $request->periode,
-            'is_aktif'  => 1,
+            'name'            => $request->name,
+            'username'        => $request->username,
+            'email'           => $request->email,
+            'nis'             => $request->nis,
+            'rombel_id'       => $request->filled('rombel_id') ? (int) $request->rombel_id : null,
+            'rayon_id'        => $request->filled('rayon_id') ? (int) $request->rayon_id : null,
+            'jenis_kelamin'   => $request->jenis_kelamin,
+            'password'        => Hash::make('wikrama2025'),
+            'jabatan_id'      => (int) $request->jabatan_id,
+            'seksi_bidang_id' => $request->filled('seksi_bidang_id') ? (int) $request->seksi_bidang_id : null,
+            'angkatan_id'     => $request->filled('angkatan_id') ? (int) $request->angkatan_id : null,
+            'is_aktif'        => 1,
         ]);
 
         return redirect()->route('monitoring.index')
-            ->with('success', 'Anggota '.$request->name.' berhasil ditambahkan. Password default: wikrama2025');
+            ->with('success', 'Anggota ' . $request->name . ' berhasil ditambahkan. Password default: wikrama2025');
     }
 
     public function edit($id)
     {
-        $this->checkManage();
+        $this->checkCru();
         $anggota = User::findOrFail($id);
-        if ($anggota->role === 'warga') abort(404);
-        return view('monitoring.edit', compact('anggota'));
+        if ($anggota->isWarga()) abort(404);
+        return view('monitoring.edit', array_merge(['anggota' => $anggota], $this->masterLists()));
     }
 
     public function update(Request $request, $id)
     {
-        $this->checkManage();
+        $this->checkCru();
         $anggota = User::findOrFail($id);
-        if ($anggota->role === 'warga') abort(404);
+        if ($anggota->isWarga()) abort(404);
 
         $request->validate([
-            'name'     => 'required|string|min:3|max:100',
-            'role'     => 'required|in:pembina,dewan_penasihat,mpr,dewan_harian,koordinator_bidang',
-            'jabatan'  => 'required|string|max:100',
-            'bidang'   => 'nullable|integer|min:0|max:10',
-            'angkatan' => 'nullable|string|max:20',
-            'periode'  => 'nullable|string|max:20',
+            'name'            => 'required|string|min:3|max:100',
+            'nis'             => 'nullable|string|max:30',
+            'rombel_id'       => 'nullable|integer|exists:rombels,id',
+            'rayon_id'        => 'nullable|integer|exists:rayons,id',
+            'jenis_kelamin'   => 'required|in:L,P',
+            'jabatan_id'      => 'required|integer|exists:jabatans,id',
+            'seksi_bidang_id' => 'nullable|integer|exists:seksi_bidangs,id',
+            'angkatan_id'     => 'nullable|integer|exists:angkatans,id',
         ]);
 
         $anggota->update([
-            'name'     => $request->name,
-            'role'     => $request->role,
-            'jabatan'  => $request->jabatan,
-            'bidang'   => $request->bidang ?? 0,
-            'angkatan' => $request->angkatan,
-            'periode'  => $request->periode,
+            'name'            => $request->name,
+            'nis'             => $request->nis,
+            'rombel_id'       => $request->filled('rombel_id') ? (int) $request->rombel_id : null,
+            'rayon_id'        => $request->filled('rayon_id') ? (int) $request->rayon_id : null,
+            'jenis_kelamin'   => $request->jenis_kelamin,
+            'jabatan_id'      => (int) $request->jabatan_id,
+            'seksi_bidang_id' => $request->filled('seksi_bidang_id') ? (int) $request->seksi_bidang_id : null,
+            'angkatan_id'     => $request->filled('angkatan_id') ? (int) $request->angkatan_id : null,
         ]);
 
         return redirect()->route('monitoring.index')
-            ->with('success', 'Data '.$anggota->name.' berhasil diperbarui.');
+            ->with('success', 'Data ' . $anggota->name . ' berhasil diperbarui.');
     }
 
     public function toggleAktif($id)
     {
-        $this->checkManage();
+        $this->checkToggleAktif();
         $anggota = User::findOrFail($id);
         if ($anggota->id === Auth::id()) {
             return back()->with('error', 'Tidak bisa menonaktifkan akun sendiri.');
         }
         $anggota->update(['is_aktif' => !$anggota->is_aktif]);
         $status = $anggota->is_aktif ? 'diaktifkan' : 'dinonaktifkan';
-        return back()->with('success', 'Anggota '.$anggota->name.' berhasil '.$status.'.');
+        return back()->with('success', 'Anggota ' . $anggota->name . ' berhasil ' . $status . '.');
     }
 
     public function resetPassword($id)
     {
-        $this->checkManage();
+        $this->checkDeleteOrReset();
         $anggota = User::findOrFail($id);
         $anggota->update(['password' => Hash::make('wikrama2025')]);
-        return back()->with('success', 'Password '.$anggota->name.' berhasil direset ke: wikrama2025');
+        return back()->with('success', 'Password ' . $anggota->name . ' berhasil direset ke: wikrama2025');
     }
 
     public function downloadTemplate()
     {
-        $this->checkManage();
+        $this->checkCru();
         $headers = [
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="template_anggota_orbit.csv"',
@@ -166,12 +239,11 @@ class MonitoringController extends Controller
 
         $callback = function () {
             $file = fopen('php://output', 'w');
-            // UTF-8 BOM for Excel compatibility
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-            fputcsv($file, ['nama', 'username', 'email', 'role', 'jabatan', 'bidang', 'angkatan', 'periode']);
-            fputcsv($file, ['Ahmad Fauzan', 'ahmadf', 'ahmad@smkwikrama.sch.id', 'dewan_harian', 'Sekretaris 2', '0', '2025/2026', '2025/2026']);
-            fputcsv($file, ['Siti Nurhaliza', 'sitinur', 'siti@smkwikrama.sch.id', 'koordinator_bidang', 'Koordinator Bidang 1', '1', '2025/2026', '2025/2026']);
-            fputcsv($file, ['Budi Santoso', 'budis', 'budi@smkwikrama.sch.id', 'mpr', 'Anggota MPR', '0', '2025/2026', '2025/2026']);
+            fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
+            fputcsv($file, ['nama', 'username', 'email', 'jenis_kelamin', 'jabatan', 'sekbid', 'angkatan', 'rombel', 'rayon']);
+            fputcsv($file, ['Ahmad Fauzan', 'ahmadf', 'ahmad@smkwikrama.sch.id', 'L', 'Sekretaris 2', '0', '31', 'PPLG XI-1', 'Cicurug 1']);
+            fputcsv($file, ['Siti Nurhaliza', 'sitinur', 'siti@smkwikrama.sch.id', 'P', 'Anggota Seksi Bidang', '1', '31', 'DKV XI-1', 'Tajur 1']);
+            fputcsv($file, ['Budi Santoso', 'budis', 'budi@smkwikrama.sch.id', 'L', 'Anggota MPR', '0', '31', 'TJKT XI-1', 'Ciawi 1']);
             fclose($file);
         };
 
@@ -180,10 +252,8 @@ class MonitoringController extends Controller
 
     public function importCsv(Request $request)
     {
-        $this->checkManage();
-        $request->validate([
-            'csv_file' => 'required|file|max:5120',
-        ]);
+        $this->checkCru();
+        $request->validate(['csv_file' => 'required|file|max:5120']);
 
         $file = $request->file('csv_file');
         $path = $file->getRealPath();
@@ -193,12 +263,10 @@ class MonitoringController extends Controller
         if ($ext === 'xlsx') {
             $rows = $this->parseXlsx($path);
         } else {
-            // Read CSV (support semicolon or comma delimiter)
             $fileHandle = fopen($path, 'r');
             $firstLine  = fgets($fileHandle);
             fclose($fileHandle);
             $delimiter  = (strpos($firstLine, ';') !== false && strpos($firstLine, ',') === false) ? ';' : ',';
-
             $handle = fopen($path, 'r');
             while (($r = fgetcsv($handle, 1000, $delimiter)) !== false) {
                 $rows[] = $r;
@@ -210,19 +278,11 @@ class MonitoringController extends Controller
             return back()->with('error', 'File kosong atau tidak dapat dibaca.');
         }
 
-        // Find header row (search first 10 rows for "nama" or "name")
-        $headerRowIdx = -1;
-        $nameColIdx   = -1;
-        $roleColIdx   = -1;
-        $jabatanColIdx= -1;
-        $usernameColIdx = -1;
-        $emailColIdx  = -1;
-        $bidangColIdx = -1;
-
+        $headerRowIdx = 0;
         foreach ($rows as $rIdx => $row) {
             if (!is_array($row)) continue;
-            foreach ($row as $cIdx => $cell) {
-                $c = strtolower(trim((string)$cell));
+            foreach ($row as $cell) {
+                $c = strtolower(trim((string) $cell));
                 if ($c === 'nama' || $c === 'name' || str_contains($c, 'nama lengkap')) {
                     $headerRowIdx = $rIdx;
                     break 2;
@@ -230,25 +290,26 @@ class MonitoringController extends Controller
             }
         }
 
-        // Fallback: row 0 is header
-        if ($headerRowIdx === -1) {
-            $headerRowIdx = 0;
-        }
-
-        // Map column indices from header row
+        $colMap = [];
         foreach ($rows[$headerRowIdx] as $cIdx => $cell) {
-            $c = strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', (string)$cell)));
-            if (str_contains($c, 'nama') || $c === 'name') $nameColIdx = $cIdx;
-            elseif ($c === 'sekbid' || $c === 'divisi' || $c === 'role') $roleColIdx = $cIdx;
-            elseif (str_contains($c, 'jabatan') || str_contains($c, 'jobdesk') || $c === 'rayon') $jabatanColIdx = $cIdx;
-            elseif ($c === 'username') $usernameColIdx = $cIdx;
-            elseif ($c === 'email') $emailColIdx = $cIdx;
-            elseif ($c === 'bidang') $bidangColIdx = $cIdx;
+            $c = strtolower(trim(preg_replace('/[\x00-\x1F\x80-\xFF]/', '', (string) $cell)));
+            if (str_contains($c, 'nama') || $c === 'name') $colMap['nama'] = $cIdx;
+            elseif ($c === 'username') $colMap['username'] = $cIdx;
+            elseif ($c === 'email') $colMap['email'] = $cIdx;
+            elseif (str_contains($c, 'kelamin') || $c === 'jk') $colMap['jk'] = $cIdx;
+            elseif (str_contains($c, 'jabatan')) $colMap['jabatan'] = $cIdx;
+            elseif ($c === 'sekbid' || $c === 'bidang' || $c === 'divisi') $colMap['sekbid'] = $cIdx;
+            elseif (str_contains($c, 'angkatan')) $colMap['angkatan'] = $cIdx;
+            elseif (str_contains($c, 'rombel')) $colMap['rombel'] = $cIdx;
+            elseif (str_contains($c, 'rayon')) $colMap['rayon'] = $cIdx;
         }
 
-        if ($nameColIdx === -1) {
-            $nameColIdx = 1; // default: column 1 (after No)
-        }
+        $jabatanByNama = Jabatan::pluck('id', 'nama')->all();
+        $jabatanByKode = Jabatan::pluck('id', 'kode')->all();
+        $sekbidByNomor = SeksiBidang::pluck('id', 'nomor')->all();
+        $angkatanByNomor = Angkatan::pluck('id', 'nomor')->all();
+        $rombelByNama = Rombel::pluck('id', 'nama')->all();
+        $rayonByNama = Rayon::pluck('id', 'nama')->all();
 
         $imported = 0;
         $skipped  = 0;
@@ -257,71 +318,55 @@ class MonitoringController extends Controller
             $row = $rows[$i];
             if (!is_array($row) || empty(array_filter($row))) continue;
 
-            $name = isset($row[$nameColIdx]) ? trim((string)$row[$nameColIdx]) : '';
-            if (!$name || strtolower($name) === 'nama' || strtolower($name) === 'no' || is_numeric($name)) continue;
+            $name = isset($colMap['nama'], $row[$colMap['nama']]) ? trim((string) $row[$colMap['nama']]) : trim((string) ($row[0] ?? ''));
+            if (!$name || strtolower($name) === 'nama' || is_numeric($name)) continue;
 
-            $rawRole = $roleColIdx >= 0 && isset($row[$roleColIdx]) ? strtolower(trim((string)$row[$roleColIdx])) : '';
-            $jabatan = $jabatanColIdx >= 0 && isset($row[$jabatanColIdx]) ? trim((string)$row[$jabatanColIdx]) : 'Anggota';
-            $rawUsername = $usernameColIdx >= 0 && isset($row[$usernameColIdx]) ? trim((string)$row[$usernameColIdx]) : '';
-            $rawEmail = $emailColIdx >= 0 && isset($row[$emailColIdx]) ? trim((string)$row[$emailColIdx]) : '';
-            $bidang = $bidangColIdx >= 0 && isset($row[$bidangColIdx]) ? (int)$row[$bidangColIdx] : 0;
+            $rawUsername = isset($colMap['username'], $row[$colMap['username']]) ? trim((string) $row[$colMap['username']]) : '';
+            $username = $rawUsername
+                ? substr(strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '', $rawUsername)), 0, 20)
+                : substr(strtolower(preg_replace('/[^a-zA-Z0-9]/', '', explode(' ', $name)[0])), 0, 14) . rand(10, 99);
 
-            // Determine role & sekbid number
-            $role = 'dewan_harian';
-            if (str_contains($rawRole, 'pembina')) {
-                $role = 'pembina';
-                if ($jabatan === 'Anggota') $jabatan = 'Pembina OSIS';
-            } elseif (str_contains($rawRole, 'penasihat') || $rawRole === 'dp') {
-                $role = 'dewan_penasihat';
-                if ($jabatan === 'Anggota') $jabatan = 'Dewan Penasihat';
-            } elseif (str_contains($rawRole, 'mpr')) {
-                $role = 'mpr';
-                if ($jabatan === 'Anggota') $jabatan = 'Anggota MPR';
-            } elseif (str_contains($rawRole, 'sekbid') || str_contains($rawRole, 'koorbid') || str_contains($rawRole, 'koordinator')) {
-                $role = 'koordinator_bidang';
-                if (preg_match('/(\d+)/', $rawRole, $m)) {
-                    $bidang = (int)$m[1];
-                }
-                if ($jabatan === 'Anggota') $jabatan = 'Seksi Bidang ' . ($bidang ?: '');
-            } elseif (str_contains($rawRole, 'dh') || str_contains($rawRole, 'harian')) {
-                $role = 'dewan_harian';
-                if ($jabatan === 'Anggota') $jabatan = 'Dewan Harian';
-            }
-
-            // Generate clean username (safe for DB, max 20 chars)
-            $username = $rawUsername;
-            if (!$username) {
-                $cleanName = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', explode(' ', $name)[0]));
-                $username = substr($cleanName, 0, 14) . rand(10, 99);
-            } else {
-                $username = substr(strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '', $username)), 0, 20);
-            }
-
-            // Generate email
-            $email = $rawEmail;
-            if (!$email) {
-                $email = $username . '@smkwikrama.sch.id';
-            } elseif (!str_ends_with($email, '@smkwikrama.sch.id')) {
+            $rawEmail = isset($colMap['email'], $row[$colMap['email']]) ? trim((string) $row[$colMap['email']]) : '';
+            $email = $rawEmail ?: ($username . '@smkwikrama.sch.id');
+            if (!str_ends_with($email, '@smkwikrama.sch.id')) {
                 $email = explode('@', $email)[0] . '@smkwikrama.sch.id';
             }
 
-            // Skip duplicate
             if (User::where('username', $username)->orWhere('email', $email)->exists()) {
                 $skipped++;
                 continue;
             }
 
+            $rawJk = isset($colMap['jk'], $row[$colMap['jk']]) ? strtoupper(trim((string) $row[$colMap['jk']])) : '';
+            $jk = (str_starts_with($rawJk, 'P') || str_contains($rawJk, 'WANITA') || str_contains($rawJk, 'PEREMPUAN')) ? 'P' : 'L';
+
+            $rawJab = isset($colMap['jabatan'], $row[$colMap['jabatan']]) ? trim((string) $row[$colMap['jabatan']]) : '';
+            $jabatanId = $jabatanByNama[$rawJab] ?? $jabatanByKode[strtolower(str_replace(' ', '_', $rawJab))] ?? $jabatanByKode['anggota_sekbid'];
+
+            $sekbidNum = isset($colMap['sekbid'], $row[$colMap['sekbid']]) ? (int) preg_replace('/[^0-9]/', '', (string) $row[$colMap['sekbid']]) : 0;
+            $seksiBidangId = $sekbidNum > 0 ? ($sekbidByNomor[$sekbidNum] ?? null) : null;
+
+            $angkNum = isset($colMap['angkatan'], $row[$colMap['angkatan']]) ? (int) preg_replace('/[^0-9]/', '', (string) $row[$colMap['angkatan']]) : 31;
+            if ($angkNum > 0 && !isset($angkatanByNomor[$angkNum])) {
+                $angkatanByNomor[$angkNum] = Angkatan::create(['nomor' => $angkNum, 'is_aktif' => true])->id;
+            }
+            $angkatanId = $angkNum > 0 ? ($angkatanByNomor[$angkNum] ?? null) : null;
+
+            $rawRombel = isset($colMap['rombel'], $row[$colMap['rombel']]) ? strtoupper(trim((string) $row[$colMap['rombel']])) : '';
+            $rawRayon = isset($colMap['rayon'], $row[$colMap['rayon']]) ? trim((string) $row[$colMap['rayon']]) : '';
+
             User::create([
-                'name'      => $name,
-                'username'  => $username,
-                'email'     => $email,
-                'password'  => Hash::make('wikrama2025'),
-                'role'      => $role,
-                'jabatan'   => $jabatan,
-                'bidang'    => $bidang,
-                'angkatan'  => '2025/2026',
-                'periode'   => '2025/2026',
-                'is_aktif'  => 1,
+                'name'            => $name,
+                'username'        => $username,
+                'email'           => $email,
+                'jenis_kelamin'   => $jk,
+                'password'        => Hash::make('wikrama2025'),
+                'jabatan_id'      => $jabatanId,
+                'seksi_bidang_id' => $seksiBidangId,
+                'angkatan_id'     => $angkatanId,
+                'rombel_id'       => $rombelByNama[$rawRombel] ?? null,
+                'rayon_id'        => $rayonByNama[$rawRayon] ?? null,
+                'is_aktif'        => 1,
             ]);
 
             $imported++;
@@ -335,77 +380,54 @@ class MonitoringController extends Controller
         return redirect()->route('monitoring.index')->with('success', $msg);
     }
 
-    /**
-     * Pure PHP parser for XLSX files without external composer packages.
-     */
     private function parseXlsx(string $path): array
     {
+        if (!class_exists('\ZipArchive')) return [];
         $zip = new \ZipArchive();
         if ($zip->open($path) !== true) return [];
 
-        // 1. Read shared strings
-        $strings = [];
-        if (($idx = $zip->locateName('xl/sharedStrings.xml')) !== false) {
-            $xml = @simplexml_load_string($zip->getFromIndex($idx));
-            if ($xml && isset($xml->si)) {
-                foreach ($xml->si as $val) {
-                    if (isset($val->t)) {
-                        $strings[] = (string)$val->t;
-                    } elseif (isset($val->r)) {
-                        $t = '';
-                        foreach ($val->r as $r) { $t .= (string)$r->t; }
-                        $strings[] = $t;
-                    } else {
-                        $strings[] = '';
-                    }
+        $sharedStrings = [];
+        if (($xml = $zip->getFromName('xl/sharedStrings.xml')) !== false) {
+            $sxml = simplexml_load_string($xml);
+            foreach ($sxml->si as $si) {
+                $text = '';
+                if (isset($si->t)) {
+                    $text = (string) $si->t;
+                } elseif (isset($si->r)) {
+                    foreach ($si->r as $r) $text .= (string) $r->t;
                 }
+                $sharedStrings[] = $text;
             }
         }
 
-        // 2. Read first worksheet
-        $sheetXmlStr = $zip->getFromName('xl/worksheets/sheet1.xml');
-        if (!$sheetXmlStr) {
-            // Try locating any worksheet
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $filename = $zip->getNameIndex($i);
-                if (str_starts_with($filename, 'xl/worksheets/sheet') && str_ends_with($filename, '.xml')) {
-                    $sheetXmlStr = $zip->getFromIndex($i);
-                    break;
-                }
-            }
-        }
+        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        if ($sheetXml === false) return [];
 
         $rows = [];
-        if ($sheetXmlStr) {
-            $sheetXml = @simplexml_load_string($sheetXmlStr);
-            if ($sheetXml && isset($sheetXml->sheetData->row)) {
-                foreach ($sheetXml->sheetData->row as $r) {
-                    $row = [];
-                    foreach ($r->c as $c) {
-                        $val = (string)$c->v;
-                        if ((string)$c['t'] === 's') {
-                            $val = $strings[(int)$val] ?? '';
-                        }
-                        $row[] = trim($val);
-                    }
-                    $rows[] = $row;
+        $sxml = simplexml_load_string($sheetXml);
+        foreach ($sxml->sheetData->row as $row) {
+            $rowData = [];
+            foreach ($row->c as $c) {
+                $val = (string) $c->v;
+                if (isset($c['t']) && (string) $c['t'] === 's') {
+                    $val = $sharedStrings[(int) $val] ?? $val;
                 }
+                $rowData[] = $val;
             }
+            $rows[] = $rowData;
         }
-
-        $zip->close();
         return $rows;
     }
 
     public function destroy($id)
     {
-        // Only pembina and dewan_penasihat can hard delete
-        if (!in_array(Auth::user()->role, ['pembina', 'dewan_penasihat'])) abort(403);
+        $this->checkDeleteOrReset();
         $anggota = User::findOrFail($id);
-        if ($anggota->id === Auth::id()) return back()->with('error', 'Tidak bisa menghapus akun sendiri.');
-        $name = $anggota->name;
+        if ($anggota->id === Auth::id()) {
+            return back()->with('error', 'Tidak bisa menghapus akun Anda sendiri.');
+        }
         $anggota->delete();
-        return back()->with('success', 'Anggota '.$name.' berhasil dihapus permanen.');
+        return redirect()->route('monitoring.index')->with('success', 'Anggota berhasil dihapus.');
     }
 }
-

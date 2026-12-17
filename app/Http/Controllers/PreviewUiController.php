@@ -14,8 +14,8 @@ class PreviewUiController extends Controller
      */
     private function simulateAdmin(): void
     {
-        $user = User::where('role', 'pembina')->first()
-             ?? User::where('role', 'dewan_harian')->first()
+        $user = User::whereHas('jabatan', fn ($q) => $q->where('kelompok', 'pembina'))->first()
+             ?? User::whereHas('jabatan', fn ($q) => $q->where('kelompok', 'dewan_harian'))->first()
              ?? User::first();
 
         if ($user) {

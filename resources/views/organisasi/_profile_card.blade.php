@@ -13,10 +13,10 @@
         {{ strtoupper(substr($member->name ?? $member->nama ?? '?', 0, 1)) }}
     </div>
     <p class="text-xs font-semibold text-slate-900 leading-snug">{{ $member->name ?? $member->nama }}</p>
-    @if(isset($member->jabatan) && $member->jabatan)
-        <p class="text-xs text-slate-500 mt-0.5">{{ $member->jabatan }}</p>
+    @if($member->jabatan)
+        <p class="text-xs text-slate-500 mt-0.5">{{ $member->jabatan->nama }}</p>
     @endif
-    @if(isset($member->angkatan) && $member->angkatan)
-        <span class="badge bg-slate-100 text-slate-500 mt-1.5 text-xs">Angk. {{ $member->angkatan }}</span>
+    @if($member->angkatan)
+        <span class="badge bg-slate-100 text-slate-500 mt-1.5 text-xs">Angk. {{ $member->angkatan->nomor }}</span>
     @endif
 </div>

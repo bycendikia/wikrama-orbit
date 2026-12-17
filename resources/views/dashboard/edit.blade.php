@@ -27,8 +27,25 @@
                 <input type="text" id="penanggung_jawab" name="penanggung_jawab" value="{{ old('penanggung_jawab', $kegiatan->penanggung_jawab) }}" class="form-input @error('penanggung_jawab') border-red-400 @enderror" required>
             </div>
             <div>
-                <label class="form-label" for="nama_ketua_pelaksana">Ketua pelaksana</label>
-                <input type="text" id="nama_ketua_pelaksana" name="nama_ketua_pelaksana" value="{{ old('nama_ketua_pelaksana', $kegiatan->nama_ketua_pelaksana) }}" class="form-input">
+                <label class="form-label" for="ketua_pelaksana_user_id">Ketua pelaksana (OSIS-MPR)</label>
+                <input type="search"
+                       aria-label="Filter nama ketua pelaksana"
+                       oninput="filterKetupelSelect(this, 'ketua_pelaksana_user_id')"
+                       placeholder="Cari cepat nama anggota OSIS-MPR..."
+                       class="form-input text-xs py-1.5 mb-1.5">
+                <select id="ketua_pelaksana_user_id" name="ketua_pelaksana_user_id" class="form-input">
+                    <option value="">-- Pilih Ketua Pelaksana (Opsional) --</option>
+                    @foreach($osisMprUsers->groupBy('divisi_label') as $divLabel => $members)
+                        <optgroup label="{{ $divLabel }}">
+                            @foreach($members as $u)
+                                <option value="{{ $u->id }}" {{ (string) old('ketua_pelaksana_user_id', $kegiatan->ketua_pelaksana_user_id) === (string) $u->id ? 'selected' : '' }}>
+                                    {{ $u->name }} &mdash; {{ $u->jabatan?->nama }}{{ $u->angkatan ? ' (Angk. ' . $u->angkatan->nomor . ')' : '' }}
+                                </option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+                @error('ketua_pelaksana_user_id')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
             </div>
         </div>
 
@@ -42,12 +59,14 @@
                 </select>
             </div>
             <div>
-                <label class="form-label" for="bidang_pic">Seksi bidang</label>
-                <select id="bidang_pic" name="bidang_pic" class="form-input">
-                    <option value="0" {{ old('bidang_pic', $kegiatan->bidang_pic) == 0 ? 'selected' : '' }}>Umum</option>
-                    @for($b = 1; $b <= 10; $b++)
-                        <option value="{{ $b }}" {{ old('bidang_pic', $kegiatan->bidang_pic) == $b ? 'selected' : '' }}>Seksi Bidang {{ $b }}</option>
-                    @endfor
+                <label class="form-label" for="seksi_bidang_id">Seksi bidang</label>
+                <select id="seksi_bidang_id" name="seksi_bidang_id" class="form-input">
+                    <option value="">Umum</option>
+                    @foreach($sekbids as $sb)
+                        <option value="{{ $sb->id }}" {{ old('seksi_bidang_id', $kegiatan->seksi_bidang_id) == $sb->id ? 'selected' : '' }}>
+                            Seksi Bidang {{ $sb->nomor }} &mdash; {{ \Illuminate\Support\Str::limit($sb->nama, 32) }}
+                        </option>
+                    @endforeach
                 </select>
             </div>
         </div>
@@ -56,7 +75,7 @@
             <div>
                 <label class="form-label" for="kanban_status">Status</label>
                 <select id="kanban_status" name="kanban_status" class="form-input">
-                    @foreach(['todo' => 'To Do', 'inprogress' => 'In Progress', 'blocked' => 'Blocked', 'done' => 'Done'] as $kVal => $kLbl)
+                    @foreach(['on_review' => 'On Review', 'todo' => 'To Do', 'inprogress' => 'In Progress', 'blocked' => 'Blocked', 'done' => 'Done'] as $kVal => $kLbl)
                         <option value="{{ $kVal }}" {{ old('kanban_status', $kegiatan->kanban_status) === $kVal ? 'selected' : '' }}>{{ $kLbl }}</option>
                     @endforeach
                 </select>
@@ -93,4 +112,25 @@
         </div>
     </form>
 </div>
+
+@push('scripts')
+<script>
+    function filterKetupelSelect(input, selectId) {
+        const q = (input.value || '').toLowerCase().trim();
+        const sel = document.getElementById(selectId);
+        if (!sel) return;
+        Array.from(sel.options).forEach(opt => {
+            if (!opt.value || opt.selected) {
+                opt.hidden = false;
+                return;
+            }
+            opt.hidden = q !== '' && !opt.text.toLowerCase().includes(q);
+        });
+        Array.from(sel.querySelectorAll('optgroup')).forEach(grp => {
+            const visible = Array.from(grp.children).some(o => !o.hidden);
+            grp.hidden = !visible;
+        });
+    }
+</script>
+@endpush
 @endsection

@@ -1,21 +1,36 @@
 <?php
+
 namespace App\Http\Controllers;
+
 use App\Models\Aspirasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AspirasiController extends Controller
 {
-    // Public list page
-    public function index()
+    public function index(Request $request)
     {
-        $aspirasi = Aspirasi::where('is_publik', 1)
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
-        return view('aspirasi.index', compact('aspirasi'));
+        $statusFilter = $request->query('status', 'all');
+
+        $query = Aspirasi::with(['pengirim.jabatan', 'penanggap.jabatan'])
+            ->where('is_publik', 1);
+
+        if (in_array($statusFilter, ['menunggu', 'diproses', 'selesai'], true)) {
+            $query->where('status', $statusFilter);
+        }
+
+        $aspirasi = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
+
+        $counts = [
+            'total'    => Aspirasi::where('is_publik', 1)->count(),
+            'menunggu' => Aspirasi::where('is_publik', 1)->where('status', 'menunggu')->count(),
+            'diproses' => Aspirasi::where('is_publik', 1)->where('status', 'diproses')->count(),
+            'selesai'  => Aspirasi::where('is_publik', 1)->where('status', 'selesai')->count(),
+        ];
+
+        return view('aspirasi.index', compact('aspirasi', 'statusFilter', 'counts'));
     }
 
-    // Submit form (authenticated warga or guest-like but we require login)
     public function store(Request $request)
     {
         $request->validate([
@@ -24,25 +39,20 @@ class AspirasiController extends Controller
         ]);
 
         Aspirasi::create([
-            'judul'         => $request->judul,
-            'isi'           => $request->isi,
-            'nama_pengirim' => Auth::user()->name,
-            'email_pengirim'=> Auth::user()->email,
-            'role_pengirim' => Auth::user()->role,
-            'status'        => 'menunggu',
-            'is_publik'     => 1,
+            'user_id'   => Auth::id(),
+            'judul'     => $request->judul,
+            'isi'       => $request->isi,
+            'status'    => 'menunggu',
+            'is_publik' => 1,
         ]);
 
         return redirect('/aspirasi')->with('success', 'Aspirasi berhasil disampaikan kepada MPR!');
     }
 
-    // MPR-only: update status + tanggapan
     public function update(Request $request, $id)
     {
-        // Only MPR, DH, Pembina can update
-        $allowedRoles = ['pembina','dewan_penasihat','mpr','dewan_harian'];
-        if (!in_array(Auth::user()->role, $allowedRoles)) {
-            abort(403);
+        if (!Auth::user()->canReplyAspirasi()) {
+            abort(403, 'Hanya MPR atau Pembina yang dapat menanggapi aspirasi siswa.');
         }
 
         $request->validate([
@@ -52,8 +62,9 @@ class AspirasiController extends Controller
 
         $aspirasi = Aspirasi::findOrFail($id);
         $aspirasi->update([
-            'status'    => $request->status,
-            'tanggapan' => $request->tanggapan,
+            'status'                  => $request->status,
+            'tanggapan'               => $request->tanggapan,
+            'ditanggapi_oleh_user_id' => $request->filled('tanggapan') ? Auth::id() : $aspirasi->ditanggapi_oleh_user_id,
         ]);
 
         return redirect('/aspirasi')->with('success', 'Tanggapan berhasil disimpan.');
@@ -61,8 +72,10 @@ class AspirasiController extends Controller
 
     public function destroy($id)
     {
-        $allowedRoles = ['pembina','mpr','dewan_harian'];
-        if (!in_array(Auth::user()->role, $allowedRoles)) abort(403);
+        if (!Auth::user()->canReplyAspirasi()) {
+            abort(403, 'Hanya MPR atau Pembina yang dapat menghapus aspirasi.');
+        }
+
         Aspirasi::findOrFail($id)->delete();
         return redirect('/aspirasi')->with('success', 'Aspirasi dihapus.');
     }

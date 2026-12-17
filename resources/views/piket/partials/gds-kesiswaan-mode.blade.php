@@ -148,12 +148,12 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach($pelanggaran as $p)
                                 @php
-                                    $rayonObj = $p->rayon ? ($rayonWaMap[$p->rayon] ?? null) : null;
-                                    $waNumber = $rayonObj?->no_wa_pembimbing;
-                                    $waText = "Assalamu'alaikum Bapak/Ibu Pembimbing Siswa Rayon " . ($p->rayon ?? '-') . ".\n\n"
+                                    $rayonObj = $p->murid?->rayon;
+                                    $waNumber = $rayonObj?->pembimbingSiswa?->no_wa;
+                                    $waText = "Assalamu'alaikum Bapak/Ibu Pembimbing Siswa Rayon " . ($rayonObj?->nama ?? '-') . ".\n\n"
                                         . "Laporan GDS SMK Wikrama Bogor:\n"
-                                        . "Nama: " . $p->nama_siswa . ($p->nis ? " (NIS: {$p->nis})" : '') . "\n"
-                                        . "Rombel: " . ($p->rombel ?: $p->kelas) . "\n"
+                                        . "Nama: " . ($p->murid?->nama ?? '-') . ($p->murid?->nis ? " (NIS: {$p->murid->nis})" : '') . "\n"
+                                        . "Rombel: " . ($p->murid?->rombel?->nama ?? '-') . "\n"
                                         . "Tanggal: " . ($p->tanggal?->format('d/m/Y') ?? '-') . " pukul " . ($p->jam ? substr($p->jam, 0, 5) : '-') . "\n"
                                         . "Pelanggaran: " . $p->jenis_pelanggaran . ($p->menit_keterlambatan > 0 ? " (Terlambat {$p->menit_keterlambatan} menit)" : '') . "\n"
                                         . ($p->keterangan_tambahan ? "Catatan OSIS: {$p->keterangan_tambahan}\n" : '')
@@ -166,11 +166,11 @@
                                         <p class="tabular-nums">{{ $p->jam ? substr($p->jam, 0, 5) : '-' }}</p>
                                     </td>
                                     <td class="py-3.5 px-4">
-                                        <p class="font-semibold text-slate-900">{{ $p->nama_siswa }}</p>
+                                        <p class="font-semibold text-slate-900">{{ $p->murid?->nama ?? '-' }}</p>
                                         <p class="text-xs text-slate-600">
-                                            {{ $p->rombel ?: $p->kelas }}
-                                            @if($p->rayon) &bull; {{ $p->rayon }} @endif
-                                            @if($p->nis) &bull; {{ $p->nis }} @endif
+                                            {{ $p->murid?->rombel?->nama ?? '-' }}
+                                            @if($p->murid?->rayon) &bull; {{ $p->murid->rayon->nama }} @endif
+                                            @if($p->murid?->nis) &bull; {{ $p->murid->nis }} @endif
                                         </p>
                                     </td>
                                     <td class="py-3.5 px-4">
@@ -188,11 +188,11 @@
                                     <td class="py-3.5 px-4">
                                         @if($p->foto_bukti)
                                             <button type="button"
-                                                    onclick="openPhotoZoom('{{ route('pelanggaran.bukti', $p->foto_bukti) }}', '{{ addslashes($p->nama_siswa) }}')"
-                                                    aria-label="Lihat foto bukti {{ $p->nama_siswa }}"
+                                                    onclick="openPhotoZoom('{{ route('pelanggaran.bukti', $p->foto_bukti) }}', '{{ addslashes($p->murid?->nama ?? 'Siswa') }}')"
+                                                    aria-label="Lihat foto bukti {{ $p->murid?->nama ?? 'Siswa' }}"
                                                     class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center border border-slate-200 rounded-lg overflow-hidden">
                                                 <img src="{{ route('pelanggaran.bukti', $p->foto_bukti) }}"
-                                                     alt="Foto bukti {{ $p->nama_siswa }}"
+                                                     alt="Foto bukti {{ $p->murid?->nama ?? 'Siswa' }}"
                                                      width="44"
                                                      height="44"
                                                      class="w-11 h-11 object-cover">
@@ -210,7 +210,7 @@
                                     <td class="py-3.5 pl-4 text-right whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
                                             <button type="button"
-                                                    onclick="openFollowUpModal({{ $p->id }}, '{{ addslashes($p->nama_siswa) }}', '{{ $p->status ?? 'Menunggu' }}', '{{ addslashes((string) $p->catatan_kesiswaan) }}')"
+                                                    onclick="openFollowUpModal({{ $p->id }}, '{{ addslashes($p->murid?->nama ?? 'Siswa') }}', '{{ $p->status ?? 'Menunggu' }}', '{{ addslashes((string) $p->catatan_kesiswaan) }}')"
                                                     class="btn-secondary px-3 text-xs">
                                                 Tindak Lanjut
                                             </button>
@@ -219,11 +219,11 @@
                                                     WA PS
                                                 </a>
                                             @endif
-                                            <form method="POST" action="{{ route('pelanggaran.destroy', $p->id) }}" onsubmit="return confirm('Hapus catatan pelanggaran {{ addslashes($p->nama_siswa) }}?');" class="inline">
+                                            <form method="POST" action="{{ route('pelanggaran.destroy', $p->id) }}" onsubmit="return confirm('Hapus catatan pelanggaran {{ addslashes($p->murid?->nama ?? 'Siswa') }}?');" class="inline">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit"
-                                                        aria-label="Hapus pelanggaran {{ $p->nama_siswa }}"
+                                                        aria-label="Hapus pelanggaran {{ $p->murid?->nama ?? 'Siswa' }}"
                                                         class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-red-600 hover:text-red-800">
                                                     <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                                 </button>
@@ -282,8 +282,8 @@
                                         <td class="py-3 pr-4 font-mono text-xs text-slate-700">{{ $s->nis }}</td>
                                         <td class="py-3 px-4 font-semibold text-slate-900">{{ $s->nama }}</td>
                                         <td class="py-3 px-4 text-slate-600">{{ $s->jk }}</td>
-                                        <td class="py-3 px-4 text-slate-700">{{ $s->rombel }}</td>
-                                        <td class="py-3 px-4 text-slate-700">{{ $s->rayon_nama }}</td>
+                                        <td class="py-3 px-4 text-slate-700">{{ $s->rombel?->nama ?? '-' }}</td>
+                                        <td class="py-3 px-4 text-slate-700">{{ $s->rayon?->nama ?? '-' }}</td>
                                         <td class="py-3 pl-4 text-right">
                                             <form method="POST" action="{{ route('pelanggaran.students.destroy', $s->id) }}" onsubmit="return confirm('Hapus siswa {{ addslashes($s->nama) }}?');" class="inline">
                                                 @csrf
@@ -327,12 +327,12 @@
                                 @foreach($rayons as $r)
                                     <tr>
                                         <td class="py-3 pr-4 font-semibold text-slate-900">{{ $r->nama }}</td>
-                                        <td class="py-3 px-4 text-slate-700">{{ $r->pembimbing_siswa }}</td>
-                                        <td class="py-3 px-4 font-mono text-xs text-slate-600">{{ $r->no_wa_pembimbing }}</td>
-                                        <td class="py-3 px-4 text-slate-600">{{ $r->students_count }}</td>
+                                        <td class="py-3 px-4 text-slate-700">{{ $r->pembimbingSiswa?->nama ?? '-' }}</td>
+                                        <td class="py-3 px-4 font-mono text-xs text-slate-600">{{ $r->pembimbingSiswa?->no_wa ?? '-' }}</td>
+                                        <td class="py-3 px-4 text-slate-600">{{ $r->murid_count }}</td>
                                         <td class="py-3 pl-4 text-right">
                                             <button type="button"
-                                                    onclick="openEditRayonModal({{ $r->id }}, '{{ addslashes($r->nama) }}', '{{ addslashes($r->pembimbing_siswa) }}', '{{ $r->no_wa_pembimbing }}')"
+                                                    onclick="openEditRayonModal({{ $r->id }}, '{{ addslashes($r->nama) }}', '{{ addslashes($r->pembimbingSiswa?->nama ?? '') }}', '{{ $r->pembimbingSiswa?->no_wa ?? '' }}')"
                                                     class="btn-secondary px-3 text-xs">
                                                 Edit Kontak
                                             </button>

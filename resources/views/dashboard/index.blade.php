@@ -25,9 +25,11 @@
             <h1 class="text-2xl font-bold text-slate-900">Dashboard Proker OSIS-MPR</h1>
             <p class="text-sm text-slate-600 mt-1">Kelola daftar kegiatan dan status pengerjaan.</p>
         </div>
-        <button type="button" onclick="openWoModal('addModal')" class="btn-primary shrink-0">
-            Tambah Kegiatan
-        </button>
+        @if(Auth::user()->canSubmitProker())
+            <button type="button" onclick="openWoModal('addModal')" class="btn-primary shrink-0">
+                + Ajukan Proker / Proposal
+            </button>
+        @endif
     </div>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-8 py-6 border-y border-slate-200">
@@ -77,17 +79,31 @@
             <select id="filterBidang" onchange="window.location.href='/dashboard?tab={{ $tab }}&bidang=' + this.value"
                     class="form-input w-full sm:w-52">
                 <option value="all" {{ $bidangFilter === 'all' ? 'selected' : '' }}>Semua bidang</option>
-                @for($b = 1; $b <= 10; $b++)
-                    <option value="{{ $b }}" {{ (string)$bidangFilter === (string)$b ? 'selected' : '' }}>
-                        Seksi Bidang {{ $b }}
+                @foreach($sekbids as $sb)
+                    <option value="{{ $sb->nomor }}" {{ (string)$bidangFilter === (string)$sb->nomor ? 'selected' : '' }}>
+                        Seksi Bidang {{ $sb->nomor }}
                     </option>
-                @endfor
+                @endforeach
             </select>
         </div>
     </div>
 
     @if($tab === 'kanban')
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 items-start">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
+            <div class="bg-[#fef3c7] rounded p-3.5 space-y-3.5">
+                <div class="flex items-center justify-between bg-[#b45309] text-white px-3 py-2 rounded-sm">
+                    <h3 class="text-sm font-extrabold tracking-wide uppercase">On Review</h3>
+                    <span class="text-xs font-extrabold px-2 py-0.5 rounded-sm bg-white text-[#b45309]">{{ $kanbanOnReview->count() }}</span>
+                </div>
+                <div class="space-y-3">
+                    @forelse($kanbanOnReview as $item)
+                        @include('dashboard._kanban_card', ['item' => $item])
+                    @empty
+                        <p class="py-8 text-center text-xs font-semibold text-[#b45309]/70">Tidak ada usulan baru.</p>
+                    @endforelse
+                </div>
+            </div>
+
             <div class="bg-[#dbe6f6] rounded p-3.5 space-y-3.5">
                 <div class="flex items-center justify-between bg-[#00175c] text-white px-3 py-2 rounded-sm">
                     <h3 class="text-sm font-extrabold tracking-wide uppercase">To Do</h3>
@@ -150,9 +166,9 @@
                 <p class="text-sm text-slate-600">
                     {{ $tab === 'belum' ? 'Belum ada kegiatan berjalan.' : 'Belum ada kegiatan yang selesai.' }}
                 </p>
-                @if($tab === 'belum')
+                @if($tab === 'belum' && Auth::user()->canSubmitProker())
                     <button type="button" onclick="openWoModal('addModal')" class="btn-primary">
-                        Tambah Kegiatan
+                        Ajukan Proker / Proposal
                     </button>
                 @endif
             </div>
@@ -166,8 +182,8 @@
                         <div class="flex-1 min-w-0 space-y-2">
                             <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500">
                                 <span>{{ $item->kategori }}</span>
-                                @if($item->bidang_pic)
-                                    <span>&bull; Sekbid {{ $item->bidang_pic }}</span>
+                                @if($item->seksiBidang)
+                                    <span>&bull; Sekbid {{ $item->seksiBidang->nomor }}</span>
                                 @endif
                                 @if($item->prioritas)
                                     <span>&bull; Prioritas {{ ucfirst($item->prioritas) }}</span>
@@ -183,8 +199,8 @@
 
                             <p class="text-xs text-slate-600">
                                 PIC: {{ $item->penanggung_jawab }}
-                                @if($item->nama_ketua_pelaksana)
-                                    &bull; Ketupel: {{ $item->nama_ketua_pelaksana }}
+                                @if($item->ketuaPelaksana)
+                                    &bull; Ketupel: {{ $item->ketuaPelaksana->name }}
                                 @endif
                                 &bull; Target: {{ \Carbon\Carbon::parse($item->target_selesai)->format('d M Y, H:i') }} WIB
                                 &bull; Progress: {{ $item->persentase_selesai ?? ($item->status ? 100 : 0) }}%
@@ -193,6 +209,7 @@
                             <p class="text-sm text-slate-600">{{ $item->catatan_evaluasi }}</p>
                         </div>
 
+                        @if(Auth::user()->canApproveOrMoveProker())
                         <div class="flex items-center gap-2 shrink-0">
                             <form method="POST" action="/dashboard/{{ $item->id }}/toggle">
                                 @csrf
@@ -208,6 +225,7 @@
                                 Hapus
                             </button>
                         </div>
+                        @endif
                     </div>
                 @endforeach
             </div>
@@ -234,6 +252,14 @@
                 @csrf
 
                 <div>
+                    <label class="form-label" for="add_jenis">Jenis pengajuan</label>
+                    <select id="add_jenis" name="jenis_pengajuan" class="form-input">
+                        <option value="proker" selected>Program Kerja</option>
+                        <option value="proposal">Proposal Kegiatan</option>
+                    </select>
+                </div>
+
+                <div>
                     <label class="form-label" for="add_title">Nama kegiatan</label>
                     <input type="text" id="add_title" name="title" value="{{ old('title') }}" placeholder="Minimal 4 karakter" class="form-input" required>
                     @error('title')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
@@ -245,8 +271,25 @@
                         <input type="text" id="add_pj" name="penanggung_jawab" value="{{ old('penanggung_jawab') }}" placeholder="Sekbid atau nama" class="form-input" required>
                     </div>
                     <div>
-                        <label class="form-label" for="add_ketupel">Ketua pelaksana</label>
-                        <input type="text" id="add_ketupel" name="nama_ketua_pelaksana" value="{{ old('nama_ketua_pelaksana') }}" placeholder="Opsional" class="form-input">
+                        <label class="form-label" for="add_ketupel">Ketua pelaksana (OSIS-MPR)</label>
+                        <input type="search"
+                               aria-label="Filter nama ketua pelaksana"
+                               oninput="filterKetupelSelect(this, 'add_ketupel')"
+                               placeholder="Cari cepat nama OSIS-MPR..."
+                               class="form-input text-xs py-1.5 mb-1.5">
+                        <select id="add_ketupel" name="ketua_pelaksana_user_id" class="form-input">
+                            <option value="">-- Pilih Ketua Pelaksana (Opsional) --</option>
+                            @foreach($osisMprUsers->groupBy('divisi_label') as $divLabel => $members)
+                                <optgroup label="{{ $divLabel }}">
+                                    @foreach($members as $u)
+                                        <option value="{{ $u->id }}" {{ (string) old('ketua_pelaksana_user_id') === (string) $u->id ? 'selected' : '' }}>
+                                            {{ $u->name }} &mdash; {{ $u->jabatan?->nama }}{{ $u->angkatan ? ' (Angk. ' . $u->angkatan->nomor . ')' : '' }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                        @error('ketua_pelaksana_user_id')<p class="text-red-600 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
@@ -262,11 +305,13 @@
                     </div>
                     <div>
                         <label class="form-label" for="add_bidang">Seksi bidang</label>
-                        <select id="add_bidang" name="bidang_pic" class="form-input">
-                            <option value="0">Umum</option>
-                            @for($b = 1; $b <= 10; $b++)
-                                <option value="{{ $b }}" {{ old('bidang_pic') == $b ? 'selected' : '' }}>Seksi Bidang {{ $b }}</option>
-                            @endfor
+                        <select id="add_bidang" name="seksi_bidang_id" class="form-input">
+                            <option value="">Umum</option>
+                            @foreach($sekbids as $sb)
+                                <option value="{{ $sb->id }}" {{ old('seksi_bidang_id', Auth::user()->seksi_bidang_id) == $sb->id ? 'selected' : '' }}>
+                                    Seksi Bidang {{ $sb->nomor }} &mdash; {{ \Illuminate\Support\Str::limit($sb->nama, 32) }}
+                                </option>
+                            @endforeach
                         </select>
                     </div>
                 </div>
@@ -274,12 +319,18 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="form-label" for="add_kanban">Status</label>
-                        <select id="add_kanban" name="kanban_status" class="form-input">
-                            <option value="todo" selected>To Do</option>
-                            <option value="inprogress">In Progress</option>
-                            <option value="blocked">Blocked</option>
-                            <option value="done">Done</option>
-                        </select>
+                        @if(Auth::user()->canApproveOrMoveProker())
+                            <select id="add_kanban" name="kanban_status" class="form-input">
+                                <option value="on_review" selected>On Review</option>
+                                <option value="todo">To Do</option>
+                                <option value="inprogress">In Progress</option>
+                                <option value="blocked">Blocked</option>
+                                <option value="done">Done</option>
+                            </select>
+                        @else
+                            <input type="hidden" name="kanban_status" value="on_review">
+                            <input id="add_kanban" type="text" value="On Review (Menunggu ACC)" readonly class="form-input bg-slate-100 text-slate-600 cursor-not-allowed">
+                        @endif
                     </div>
                     <div>
                         <label class="form-label" for="add_prioritas">Prioritas</label>
@@ -366,12 +417,37 @@
                     <p id="detailCatatan" class="text-sm text-slate-700 bg-slate-50 border border-slate-300 rounded-sm p-3.5 leading-relaxed"></p>
                 </div>
 
+                <div id="detailFeedbackDisplay" class="space-y-2 hidden">
+                    <div id="detailMasukanPembinaWrap" class="hidden bg-[#dbe6f6] rounded-sm p-3 text-xs">
+                        <p class="font-extrabold text-[#00175c]">Masukan Pembina OSIS:</p>
+                        <p id="detailMasukanPembina" class="text-slate-700 mt-1"></p>
+                    </div>
+                    <div id="detailMasukanPenasihatWrap" class="hidden bg-[#e0e7ff] rounded-sm p-3 text-xs">
+                        <p class="font-extrabold text-[#00175c]">Masukan Dewan Penasihat:</p>
+                        <p id="detailMasukanPenasihat" class="text-slate-700 mt-1"></p>
+                    </div>
+                </div>
+
+                @if(Auth::user()->canGiveProkerFeedback())
+                    <form id="detailFeedbackForm" method="POST" class="pt-4 border-t border-slate-200 space-y-2.5">
+                        @csrf
+                        @method('PATCH')
+                        <label class="form-label" for="detailFeedbackInput">
+                            Beri Masukan ({{ Auth::user()->isPembina() ? 'Pembina OSIS' : 'Dewan Penasihat' }})
+                        </label>
+                        <textarea id="detailFeedbackInput" name="masukan" rows="2" class="form-input" placeholder="Tulis masukan atau arahan untuk proker ini..." required></textarea>
+                        <button type="submit" class="btn-primary text-xs">Simpan Masukan</button>
+                    </form>
+                @endif
+
+                @if(Auth::user()->canApproveOrMoveProker())
                 <div class="pt-4 border-t border-slate-200 space-y-4">
                     <form id="detailStatusForm" method="POST">
                         @csrf
                         @method('PATCH')
                         <label class="form-label" for="detailStatusSelect">Ubah Status Kanban</label>
                         <select id="detailStatusSelect" name="kanban_status" onchange="this.form.submit()" class="form-input">
+                            <option value="on_review">On Review (Usulan Baru)</option>
                             <option value="todo">To Do (Akan Dikerjakan)</option>
                             <option value="inprogress">In Progress (Sedang Jalan)</option>
                             <option value="blocked">Blocked (Terkendala)</option>
@@ -388,6 +464,7 @@
                         </button>
                     </div>
                 </div>
+                @endif
             </div>
         </div>
     </div>
@@ -421,24 +498,43 @@
         document.getElementById('detailModalTitle').textContent = d.title;
         document.getElementById('detailPrioritas').textContent = d.prioritas;
         document.getElementById('detailBidang').textContent = d.bidang;
-        document.getElementById('detailKategori').textContent = d.kategori;
+        document.getElementById('detailKategori').textContent = (d.jenis ? d.jenis + ' · ' : '') + d.kategori;
         document.getElementById('detailPic').textContent = d.pic;
         document.getElementById('detailKetupel').textContent = d.ketupel;
         document.getElementById('detailCatatan').textContent = d.catatan;
         document.getElementById('detailProgressText').textContent = d.progress + '%';
         document.getElementById('detailProgressBar').style.width = d.progress + '%';
 
+        const mpWrap = document.getElementById('detailMasukanPembinaWrap');
+        const mpenWrap = document.getElementById('detailMasukanPenasihatWrap');
+        const fbDisp = document.getElementById('detailFeedbackDisplay');
+        const mpText = d.masukanPembina || '';
+        const mpenText = d.masukanPenasihat || '';
+        mpWrap.classList.toggle('hidden', !mpText);
+        mpenWrap.classList.toggle('hidden', !mpenText);
+        fbDisp.classList.toggle('hidden', !mpText && !mpenText);
+        document.getElementById('detailMasukanPembina').textContent = mpText;
+        document.getElementById('detailMasukanPenasihat').textContent = mpenText;
+
+        const fbForm = document.getElementById('detailFeedbackForm');
+        if (fbForm) {
+            fbForm.action = '/dashboard/' + d.id + '/feedback';
+        }
+
         const targetEl = document.getElementById('detailTarget');
         targetEl.textContent = 'Target: ' + d.target + (d.overdue === '1' ? ' (Lewat tenggat)' : '');
         targetEl.className = 'text-xs mt-1.5 ' + (d.overdue === '1' ? 'text-red-600 font-semibold' : 'text-slate-500');
 
-        document.getElementById('detailStatusForm').action = '/dashboard/' + d.id + '/kanban';
-        document.getElementById('detailStatusSelect').value = d.kanbanStatus;
-        document.getElementById('detailEditLink').href = '/dashboard/' + d.id + '/edit';
-        document.getElementById('detailDeleteBtn').onclick = function() {
-            closeWoModal('detailModal');
-            openDeleteModal(d.id, d.title);
-        };
+        const statusForm = document.getElementById('detailStatusForm');
+        if (statusForm) {
+            statusForm.action = '/dashboard/' + d.id + '/kanban';
+            document.getElementById('detailStatusSelect').value = d.kanbanStatus;
+            document.getElementById('detailEditLink').href = '/dashboard/' + d.id + '/edit';
+            document.getElementById('detailDeleteBtn').onclick = function() {
+                closeWoModal('detailModal');
+                openDeleteModal(d.id, d.title);
+            };
+        }
 
         openWoModal('detailModal');
     }
@@ -447,6 +543,23 @@
         document.getElementById('deleteItemTitle').textContent = title;
         document.getElementById('deleteForm').action = '/dashboard/' + id;
         openWoModal('deleteModal');
+    }
+
+    function filterKetupelSelect(input, selectId) {
+        const q = (input.value || '').toLowerCase().trim();
+        const sel = document.getElementById(selectId);
+        if (!sel) return;
+        Array.from(sel.options).forEach(opt => {
+            if (!opt.value || opt.selected) {
+                opt.hidden = false;
+                return;
+            }
+            opt.hidden = q !== '' && !opt.text.toLowerCase().includes(q);
+        });
+        Array.from(sel.querySelectorAll('optgroup')).forEach(grp => {
+            const visible = Array.from(grp.children).some(o => !o.hidden);
+            grp.hidden = !visible;
+        });
     }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -457,16 +570,17 @@
         new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: ['To Do', 'In Progress', 'Blocked', 'Done'],
+                labels: ['On Review', 'To Do', 'In Progress', 'Blocked', 'Done'],
                 datasets: [{
                     label: 'Jumlah Proker',
                     data: [
+                        {{ $kanbanOnReview->count() }},
                         {{ $kanbanTodo->count() }},
                         {{ $kanbanInProgress->count() }},
                         {{ $kanbanBlocked->count() }},
                         {{ $kanbanDone->count() }}
                     ],
-                    backgroundColor: ['#94a3b8', '#3b82f6', '#ef4444', '#10b981'],
+                    backgroundColor: ['#d97706', '#00175c', '#3b82f6', '#ef4444', '#10b981'],
                     borderRadius: 6
                 }]
             },

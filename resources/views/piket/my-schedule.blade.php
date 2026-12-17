@@ -27,7 +27,14 @@
                 {{ \Carbon\Carbon::parse($nextPiket->tanggal)->isoFormat('dddd, D MMMM Y') }}
             </p>
             <p class="text-sm text-slate-600 mt-2">
-                Shift {{ $nextPiket->shift }} (05.50 - 07.15 WIB) &bull; {{ \Carbon\Carbon::parse($nextPiket->tanggal)->diffForHumans() }}
+                Shift {{ $nextPiket->shift }} (05.50 - 07.15 WIB)
+                @if($nextPiket->jobdesk)
+                    &bull; <strong>{{ $nextPiket->jobdesk }}</strong>
+                @endif
+                @if($nextPiket->penempatan)
+                    ({{ $nextPiket->penempatan }})
+                @endif
+                &bull; {{ \Carbon\Carbon::parse($nextPiket->tanggal)->diffForHumans() }}
             </p>
         @else
             <p class="text-sm text-slate-600">Tidak ada jadwal piket mendatang untuk akun Anda.</p>
@@ -57,7 +64,14 @@
                                 @endif
                             </p>
                             <p class="text-xs text-slate-600 mt-1">
-                                Shift {{ $p->shift }} &bull; {{ $p->jabatan_petugas ?? 'Petugas GDS' }}
+                                Shift {{ $p->shift }}
+                                @if($p->jobdesk)
+                                    &bull; <strong class="text-[#00175c]">{{ $p->jobdesk }}</strong>
+                                @endif
+                                @if($p->penempatan)
+                                    &bull; {{ $p->penempatan }}
+                                @endif
+                                &bull; {{ $p->user?->role_label ?? 'Petugas GDS' }}
                             </p>
                         </div>
                         <span class="text-xs text-slate-500 shrink-0">{{ $tgl->diffForHumans() }}</span>

@@ -46,23 +46,41 @@
             <input type="text" name="search" id="search" value="{{ request('search') }}" class="form-input" placeholder="Nama atau jabatan">
         </div>
         <div class="w-full sm:w-auto">
-            <label for="role" class="form-label">Role</label>
-            <select name="role" id="role" class="form-input">
-                <option value="">Semua role</option>
-                <option value="pembina" {{ request('role') == 'pembina' ? 'selected' : '' }}>Pembina</option>
-                <option value="dewan_penasihat" {{ request('role') == 'dewan_penasihat' ? 'selected' : '' }}>Dewan Penasihat</option>
-                <option value="mpr" {{ request('role') == 'mpr' ? 'selected' : '' }}>MPR</option>
-                <option value="dewan_harian" {{ request('role') == 'dewan_harian' ? 'selected' : '' }}>Dewan Harian</option>
-                <option value="koordinator_bidang" {{ request('role') == 'koordinator_bidang' ? 'selected' : '' }}>Koordinator Bidang</option>
+            <label for="kelompok" class="form-label">Kelompok</label>
+            <select name="kelompok" id="kelompok" class="form-input">
+                <option value="">Semua kelompok</option>
+                <option value="pembina" {{ request('kelompok') == 'pembina' ? 'selected' : '' }}>Pembina</option>
+                <option value="dewan_penasihat" {{ request('kelompok') == 'dewan_penasihat' ? 'selected' : '' }}>Dewan Penasihat</option>
+                <option value="mpr" {{ request('kelompok') == 'mpr' ? 'selected' : '' }}>MPR</option>
+                <option value="dewan_harian" {{ request('kelompok') == 'dewan_harian' ? 'selected' : '' }}>Dewan Harian</option>
+                <option value="koordinator_bidang" {{ request('kelompok') == 'koordinator_bidang' ? 'selected' : '' }}>Koordinator Bidang</option>
+                <option value="anggota_sekbid" {{ request('kelompok') == 'anggota_sekbid' ? 'selected' : '' }}>Seksi Bidang</option>
             </select>
         </div>
         <div class="w-full sm:w-auto">
-            <label for="bidang" class="form-label">Bidang</label>
-            <select name="bidang" id="bidang" class="form-input">
+            <label for="seksi_bidang_id" class="form-label">Bidang</label>
+            <select name="seksi_bidang_id" id="seksi_bidang_id" class="form-input">
                 <option value="">Semua bidang</option>
-                @for($i = 1; $i <= 10; $i++)
-                    <option value="{{ $i }}" {{ request('bidang') == $i ? 'selected' : '' }}>Bidang {{ $i }}</option>
-                @endfor
+                @foreach($seksiBidangs as $sb)
+                    <option value="{{ $sb->id }}" {{ (string) request('seksi_bidang_id') === (string) $sb->id ? 'selected' : '' }}>Sekbid {{ $sb->nomor }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="w-full sm:w-auto">
+            <label for="angkatan_id" class="form-label">Angkatan</label>
+            <select name="angkatan_id" id="angkatan_id" class="form-input">
+                <option value="">Semua</option>
+                @foreach($angkatans as $ang)
+                    <option value="{{ $ang->id }}" {{ (string) request('angkatan_id') === (string) $ang->id ? 'selected' : '' }}>Angkatan {{ $ang->nomor }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="w-full sm:w-auto">
+            <label for="jenis_kelamin" class="form-label">Jenis Kelamin</label>
+            <select name="jenis_kelamin" id="jenis_kelamin" class="form-input">
+                <option value="">Semua</option>
+                <option value="L" {{ request('jenis_kelamin') == 'L' ? 'selected' : '' }}>Laki-laki (L)</option>
+                <option value="P" {{ request('jenis_kelamin') == 'P' ? 'selected' : '' }}>Perempuan (P)</option>
             </select>
         </div>
         <div class="w-full sm:w-auto">
@@ -85,12 +103,15 @@
                 <tr class="border-b border-slate-200 text-slate-600 font-semibold text-xs">
                     <th class="py-3.5 pr-4">No</th>
                     <th class="py-3.5 px-4">Nama</th>
+                    <th class="py-3.5 px-4">JK</th>
+                    <th class="py-3.5 px-4">NIS</th>
+                    <th class="py-3.5 px-4">Rombel / Rayon</th>
                     <th class="py-3.5 px-4">Username</th>
-                    <th class="py-3.5 px-4">Role</th>
+                    <th class="py-3.5 px-4">Kelompok</th>
                     <th class="py-3.5 px-4">Jabatan</th>
                     <th class="py-3.5 px-4">Bidang</th>
                     <th class="py-3.5 px-4">Angkatan</th>
-                    <th class="py-3.5 px-4">Periode</th>
+                    <th class="py-3.5 px-4">Jurusan</th>
                     <th class="py-3.5 px-4">Status</th>
                     <th class="py-3.5 pl-4 text-right">Aksi</th>
                 </tr>
@@ -100,12 +121,20 @@
                     <tr>
                         <td class="py-3.5 pr-4 text-slate-500">{{ $index + 1 }}</td>
                         <td class="py-3.5 px-4 font-semibold text-slate-900">{{ $a->name }}</td>
+                        <td class="py-3.5 px-4 text-slate-600 text-xs">{{ $a->jenis_kelamin_label }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ $a->nis ?? '-' }}</td>
+                        <td class="py-3.5 px-4 text-slate-600 text-xs">
+                            {{ $a->rombel?->nama ?? '-' }}
+                            @if($a->rayon)
+                                <span class="block text-slate-400">{{ $a->rayon->nama }}</span>
+                            @endif
+                        </td>
                         <td class="py-3.5 px-4 text-slate-600">{{ $a->username }}</td>
-                        <td class="py-3.5 px-4 text-slate-700">{{ str_replace('_', ' ', Str::title($a->role)) }}</td>
-                        <td class="py-3.5 px-4 text-slate-600">{{ $a->jabatan ?? '-' }}</td>
-                        <td class="py-3.5 px-4 text-slate-600">{{ $a->bidang > 0 ? 'Bidang ' . $a->bidang : '-' }}</td>
-                        <td class="py-3.5 px-4 text-slate-600">{{ $a->angkatan ?? '-' }}</td>
-                        <td class="py-3.5 px-4 text-slate-600">{{ $a->periode ?? '-' }}</td>
+                        <td class="py-3.5 px-4 text-slate-700">{{ $a->jabatan ? str_replace('_', ' ', \Illuminate\Support\Str::title($a->jabatan->kelompok)) : '-' }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ $a->jabatan?->nama ?? '-' }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ $a->seksiBidang ? 'Bidang ' . $a->seksiBidang->nomor : '-' }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ $a->angkatan ? 'Angk. ' . $a->angkatan->nomor : '-' }}</td>
+                        <td class="py-3.5 px-4 text-slate-600">{{ $a->rombel?->jurusan?->kode ?? '-' }}</td>
                         <td class="py-3.5 px-4 text-xs font-semibold">
                             @if($a->is_aktif ?? true)
                                 <span class="text-emerald-700">Aktif</span>
@@ -114,29 +143,33 @@
                             @endif
                         </td>
                         <td class="py-3.5 pl-4 text-right">
-                            @if($canManage)
+                            @if($canManage || $canToggle || $canDeleteOrReset)
                                 <div class="flex items-center justify-end gap-2">
-                                    <a href="/monitoring/{{ $a->id }}/edit" class="btn-secondary text-xs px-3">Edit</a>
+                                    @if($canManage)
+                                        <a href="/monitoring/{{ $a->id }}/edit" class="btn-secondary text-xs px-3">Edit</a>
+                                    @endif
 
-                                    <form method="POST" action="/monitoring/{{ $a->id }}/toggle" class="inline">
-                                        @csrf @method('PATCH')
-                                        <button type="submit"
-                                                onclick="return confirm('{{ $a->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }} anggota ini?')"
-                                                class="btn-secondary text-xs px-3">
-                                            {{ $a->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
-                                        </button>
-                                    </form>
+                                    @if($canToggle)
+                                        <form method="POST" action="/monitoring/{{ $a->id }}/toggle" class="inline">
+                                            @csrf @method('PATCH')
+                                            <button type="submit"
+                                                    onclick="return confirm('{{ $a->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }} anggota ini?')"
+                                                    class="btn-secondary text-xs px-3">
+                                                {{ $a->is_aktif ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            </button>
+                                        </form>
+                                    @endif
 
-                                    <form method="POST" action="/monitoring/{{ $a->id }}/reset-password" class="inline">
-                                        @csrf @method('PATCH')
-                                        <button type="submit"
-                                                onclick="return confirm('Reset password {{ addslashes($a->name) }} ke wikrama2025?')"
-                                                class="btn-secondary text-xs px-3">
-                                            Reset PW
-                                        </button>
-                                    </form>
+                                    @if($canDeleteOrReset)
+                                        <form method="POST" action="/monitoring/{{ $a->id }}/reset-password" class="inline">
+                                            @csrf @method('PATCH')
+                                            <button type="submit"
+                                                    onclick="return confirm('Reset password {{ addslashes($a->name) }} ke wikrama2025?')"
+                                                    class="btn-secondary text-xs px-3">
+                                                Reset PW
+                                            </button>
+                                        </form>
 
-                                    @if(in_array(Auth::user()->role, ['pembina','dewan_penasihat']))
                                         <form method="POST" action="/monitoring/{{ $a->id }}" class="inline">
                                             @csrf @method('DELETE')
                                             <button type="submit"
@@ -154,7 +187,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="py-10 text-center text-slate-500">
+                        <td colspan="13" class="py-10 text-center text-slate-500">
                             Tidak ada data anggota yang cocok. <a href="/monitoring" class="text-[#00175c] underline font-semibold">Reset filter</a>
                         </td>
                     </tr>
@@ -180,7 +213,7 @@
                 </div>
 
                 <div class="text-xs text-slate-600 space-y-2">
-                    <p>Kolom yang didukung: <strong>nama, username, email, role/sekbid, jabatan, bidang</strong>.</p>
+                    <p>Kolom yang didukung: <strong>nama, username, email, jenis_kelamin (L/P), role/sekbid, jabatan, bidang</strong>.</p>
                     <a href="/monitoring/template-csv" class="btn-secondary text-xs">Unduh Template CSV</a>
                 </div>
 

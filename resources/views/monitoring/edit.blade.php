@@ -31,43 +31,83 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-                <label for="roleSelect" class="form-label">Role</label>
-                <select name="role" required id="roleSelect" class="form-input">
-                    <option value="">Pilih role</option>
-                    <option value="pembina" {{ old('role', $anggota->role)=='pembina'?'selected':'' }}>Pembina OSIS</option>
-                    <option value="dewan_penasihat" {{ old('role', $anggota->role)=='dewan_penasihat'?'selected':'' }}>Dewan Penasihat</option>
-                    <option value="mpr" {{ old('role', $anggota->role)=='mpr'?'selected':'' }}>MPR</option>
-                    <option value="dewan_harian" {{ old('role', $anggota->role)=='dewan_harian'?'selected':'' }}>Dewan Harian</option>
-                    <option value="koordinator_bidang" {{ old('role', $anggota->role)=='koordinator_bidang'?'selected':'' }}>Koordinator Bidang</option>
+                <label for="edit_nis" class="form-label">NIS</label>
+                <input id="edit_nis" type="text" name="nis" value="{{ old('nis', $anggota->nis) }}" class="form-input" placeholder="Contoh: 124082">
+            </div>
+            <div>
+                <label for="edit_rombel_id" class="form-label">Rombel</label>
+                <select id="edit_rombel_id" name="rombel_id" class="form-input">
+                    <option value="">Pilih rombel</option>
+                    @foreach($rombels as $rom)
+                        <option value="{{ $rom->id }}" {{ (string) old('rombel_id', $anggota->rombel_id) === (string) $rom->id ? 'selected' : '' }}>
+                            {{ $rom->nama }} ({{ $rom->jurusan?->kode ?? '-' }})
+                        </option>
+                    @endforeach
                 </select>
             </div>
             <div>
-                <label for="jabatanInput" class="form-label">Jabatan</label>
-                <input type="text" name="jabatan" value="{{ old('jabatan', $anggota->jabatan) }}" id="jabatanInput" required class="form-input">
+                <label for="edit_rayon_id" class="form-label">Rayon</label>
+                <select id="edit_rayon_id" name="rayon_id" class="form-input">
+                    <option value="">Pilih rayon</option>
+                    @foreach($rayons as $ray)
+                        <option value="{{ $ray->id }}" {{ (string) old('rayon_id', $anggota->rayon_id) === (string) $ray->id ? 'selected' : '' }}>{{ $ray->nama }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="jabatanSelect" class="form-label">Jabatan (Tabel Master)</label>
+                <select name="jabatan_id" id="jabatanSelect" required class="form-input">
+                    <option value="">Pilih jabatan</option>
+                    @foreach($jabatans->groupBy('kelompok') as $kel => $group)
+                        <optgroup label="{{ str_replace('_', ' ', \Illuminate\Support\Str::title($kel)) }}">
+                            @foreach($group as $j)
+                                <option value="{{ $j->id }}"
+                                        data-kelompok="{{ $j->kelompok }}"
+                                        data-nama="{{ $j->nama }}"
+                                        {{ (string) old('jabatan_id', $anggota->jabatan_id) === (string) $j->id ? 'selected' : '' }}>
+                                    {{ $j->nama }}
+                                </option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="edit_angkatan_id" class="form-label">Angkatan</label>
+                <select id="edit_angkatan_id" name="angkatan_id" class="form-input">
+                    <option value="">Pilih angkatan</option>
+                    @foreach($angkatans as $ang)
+                        <option value="{{ $ang->id }}" {{ (string) old('angkatan_id', $anggota->angkatan_id) === (string) $ang->id ? 'selected' : '' }}>
+                            Angkatan {{ $ang->nomor }}{{ $ang->is_aktif ? '' : ' (Arsip)' }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
         </div>
 
         <div id="bidangWrapper" class="hidden">
-            <label for="edit_bidang" class="form-label">Seksi bidang</label>
-            <select id="edit_bidang" name="bidang" class="form-input">
-                <option value="0">Pilih bidang</option>
-                @for($b = 1; $b <= 10; $b++)
-                    <option value="{{ $b }}" {{ old('bidang', $anggota->bidang) == $b ? 'selected' : '' }}>Bidang {{ $b }}</option>
-                @endfor
+            <label for="edit_seksi_bidang_id" class="form-label">Seksi bidang</label>
+            <select id="edit_seksi_bidang_id" name="seksi_bidang_id" class="form-input">
+                <option value="">Pilih bidang</option>
+                @foreach($seksiBidangs as $sb)
+                    <option value="{{ $sb->id }}" data-nomor="{{ $sb->nomor }}" {{ (string) old('seksi_bidang_id', $anggota->seksi_bidang_id) === (string) $sb->id ? 'selected' : '' }}>
+                        Bidang {{ $sb->nomor }} &mdash; {{ \Illuminate\Support\Str::limit($sb->nama, 42) }}
+                    </option>
+                @endforeach
             </select>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                <label for="edit_angkatan" class="form-label">Angkatan</label>
-                <input id="edit_angkatan" type="text" name="angkatan" value="{{ old('angkatan', $anggota->angkatan) }}" class="form-input">
-            </div>
-            <div>
-                <label for="edit_periode" class="form-label">Periode</label>
-                <input id="edit_periode" type="text" name="periode" value="{{ old('periode', $anggota->periode) }}" class="form-input">
-            </div>
+        <div>
+            <label for="edit_jk" class="form-label">Jenis Kelamin</label>
+            <select id="edit_jk" name="jenis_kelamin" class="form-input" required>
+                <option value="L" {{ old('jenis_kelamin', $anggota->jenis_kelamin ?? 'L') === 'L' ? 'selected' : '' }}>Laki-laki (Pria)</option>
+                <option value="P" {{ old('jenis_kelamin', $anggota->jenis_kelamin) === 'P' ? 'selected' : '' }}>Perempuan (Wanita)</option>
+            </select>
         </div>
 
         <div class="flex items-center gap-3 pt-4 border-t border-slate-200">
@@ -79,33 +119,29 @@
 
 @push('scripts')
 <script>
-const jabatanMap = {
-    pembina: ['Pembina OSIS'],
-    dewan_penasihat: ['Ketua Dewan Penasihat', 'Anggota Dewan Penasihat'],
-    mpr: ['Ketua MPR', 'Wakil Ketua MPR', 'Sekretaris MPR', 'Anggota MPR'],
-    dewan_harian: ['Ketua Umum','Ketua 1','Ketua 2','Sekretaris Umum','Sekretaris 1','Sekretaris 2','Bendahara Umum','Bendahara 1','Bendahara 2'],
-    koordinator_bidang: ['Koordinator Bidang 1','Koordinator Bidang 2','Koordinator Bidang 3','Koordinator Bidang 4','Koordinator Bidang 5','Koordinator Bidang 6','Koordinator Bidang 7','Koordinator Bidang 8','Koordinator Bidang 9','Koordinator Bidang 10'],
-};
-
-const roleSelect = document.getElementById('roleSelect');
-const jabatanInput = document.getElementById('jabatanInput');
+const jabatanSelect = document.getElementById('jabatanSelect');
 const bidangWrapper = document.getElementById('bidangWrapper');
+const bidangSelect = document.getElementById('edit_seksi_bidang_id');
 
-function updateRole(suggest = false) {
-    const role = roleSelect.value;
-    bidangWrapper.classList.toggle('hidden', role !== 'koordinator_bidang');
-    if (suggest) {
-        if (jabatanMap[role] && jabatanMap[role].length === 1) {
-            jabatanInput.value = jabatanMap[role][0];
-        } else {
-            jabatanInput.value = '';
-            jabatanInput.placeholder = jabatanMap[role] ? jabatanMap[role].join(' / ') : '';
+function syncJabatanFields() {
+    const sel = jabatanSelect.selectedOptions[0];
+    const kel = sel ? (sel.dataset.kelompok || '') : '';
+    const nama = sel ? (sel.dataset.nama || '') : '';
+    const needsBidang = ['koordinator_bidang', 'anggota_sekbid'].includes(kel);
+    bidangWrapper.classList.toggle('hidden', !needsBidang);
+    if (!needsBidang) {
+        bidangSelect.value = '';
+    } else if (!bidangSelect.value) {
+        const match = nama.match(/\b(\d+)\b/);
+        if (match) {
+            const opt = Array.from(bidangSelect.options).find(o => o.dataset.nomor === match[1]);
+            if (opt) bidangSelect.value = opt.value;
         }
     }
 }
 
-roleSelect.addEventListener('change', () => updateRole(true));
-updateRole(false);
+jabatanSelect.addEventListener('change', syncJabatanFields);
+syncJabatanFields();
 </script>
 @endpush
 @endsection

@@ -135,13 +135,13 @@
             <span class="text-white/60 text-xs">OSIS SMKS Wikrama Bogor</span>
         </div>
         <div class="flex items-start gap-4">
-            <span class="text-5xl shrink-0">{{ $info['emoji'] }}</span>
+            <span class="text-5xl shrink-0">{{ $info['emoji'] ?? '📌' }}</span>
             <div>
                 <h1 class="text-2xl md:text-3xl font-black text-white leading-tight">
                     {{ $info['full'] }}
                 </h1>
                 <p class="text-blue-200 text-sm mt-2 font-medium leading-relaxed">
-                    {{ $mentor['tagline'] }}
+                    {{ $sekbid->deskripsi }}
                 </p>
             </div>
         </div>
@@ -193,6 +193,40 @@
             </svg>
         </a>
     </div>
+
+    @if($canEdit)
+    <div class="bg-[#dbe6f6] rounded p-6 mb-10 space-y-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-base font-extrabold text-[#00175c]">Edit Informasi Seksi Bidang {{ $nomor }}</h2>
+                <p class="text-xs text-slate-600">Perubahan langsung tampil di halaman Organisasi dan Beranda.</p>
+            </div>
+        </div>
+        <form method="POST" action="{{ route('sekbid.update', $nomor) }}" class="space-y-4">
+            @csrf
+            @method('PATCH')
+            <div>
+                <label class="form-label" for="sekbid_nama">Nama Seksi Bidang</label>
+                <input type="text" id="sekbid_nama" name="nama" value="{{ old('nama', $sekbid->nama) }}" class="form-input" required>
+            </div>
+            <div>
+                <label class="form-label" for="sekbid_deskripsi">Deskripsi</label>
+                <textarea id="sekbid_deskripsi" name="deskripsi" rows="2" class="form-input" required>{{ old('deskripsi', $sekbid->deskripsi) }}</textarea>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label" for="sekbid_tugas">Tugas Pokok</label>
+                    <input type="text" id="sekbid_tugas" name="tugas_pokok" value="{{ old('tugas_pokok', $sekbid->tugas_pokok) }}" class="form-input">
+                </div>
+                <div>
+                    <label class="form-label" for="sekbid_unggulan">Program Unggulan</label>
+                    <input type="text" id="sekbid_unggulan" name="program_unggulan" value="{{ old('program_unggulan', $sekbid->program_unggulan) }}" class="form-input">
+                </div>
+            </div>
+            <button type="submit" class="btn-primary text-xs">Simpan Perubahan Sekbid {{ $nomor }}</button>
+        </form>
+    </div>
+    @endif
 
     {{-- ── Program Kerja Aktif Bidang Ini ── --}}
     <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">

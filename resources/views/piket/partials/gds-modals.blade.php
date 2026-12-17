@@ -30,7 +30,12 @@
                 </div>
                 <div>
                     <label for="qa_rombel" class="form-label">Rombel</label>
-                    <input id="qa_rombel" type="text" class="form-input" placeholder="PPLG X-1" required>
+                    <select id="qa_rombel" class="form-input" required>
+                        <option value="">Pilih rombel</option>
+                        @foreach($rombels as $rom)
+                            <option value="{{ $rom->id }}">{{ $rom->nama }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div>
@@ -38,7 +43,7 @@
                 <select id="qa_rayon" class="form-input" required>
                     <option value="">Pilih rayon</option>
                     @foreach($rayons as $r)
-                        <option value="{{ $r->nama }}">{{ $r->nama }}</option>
+                        <option value="{{ $r->id }}">{{ $r->nama }}</option>
                     @endforeach
                 </select>
             </div>
@@ -208,15 +213,20 @@
                 </div>
                 <div>
                     <label for="st_rombel" class="form-label">Rombel</label>
-                    <input id="st_rombel" type="text" name="rombel" class="form-input" placeholder="PPLG X-1" required>
+                    <select id="st_rombel" name="rombel_id" class="form-input" required>
+                        <option value="">Pilih rombel</option>
+                        @foreach($rombels as $rom)
+                            <option value="{{ $rom->id }}">{{ $rom->nama }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div>
                 <label for="st_rayon" class="form-label">Rayon</label>
-                <select id="st_rayon" name="rayon_nama" class="form-input" required>
+                <select id="st_rayon" name="rayon_id" class="form-input" required>
                     <option value="">Pilih rayon</option>
                     @foreach($rayons as $r)
-                        <option value="{{ $r->nama }}">{{ $r->nama }}</option>
+                        <option value="{{ $r->id }}">{{ $r->nama }}</option>
                     @endforeach
                 </select>
             </div>

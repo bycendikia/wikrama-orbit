@@ -56,7 +56,7 @@
     <div class="mt-8 pt-6 border-t border-slate-200 text-xs text-slate-500 space-y-1">
         <p class="font-semibold text-slate-700">Akun demo:</p>
         <p>Pembina: <code>rizal</code> / <code>password123</code></p>
-        <p>Pengurus: <code>ketum</code> / <code>password123</code></p>
+        <p>Pengurus: <code>ketua1</code> / <code>password123</code></p>
     </div>
 </div>
 @endsection

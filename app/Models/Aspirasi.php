@@ -6,23 +6,25 @@ use Illuminate\Database\Eloquent\Model;
 
 class Aspirasi extends Model
 {
-    /**
-     * The table associated with the model.
-     * FLAT TABLE — NO FOREIGN KEYS, NO RELATIONS (Exam Compliance).
-     */
     protected $table = 'aspirasi';
 
-    /**
-     * The attributes that are mass assignable.
-     */
     protected $fillable = [
+        'user_id',
         'judul',
         'isi',
-        'nama_pengirim',
-        'email_pengirim',
-        'role_pengirim',
         'status',
         'tanggapan',
+        'ditanggapi_oleh_user_id',
         'is_publik',
     ];
+
+    public function pengirim()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function penanggap()
+    {
+        return $this->belongsTo(User::class, 'ditanggapi_oleh_user_id');
+    }
 }

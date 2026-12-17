@@ -92,7 +92,7 @@
                                     {{ $rec->jenis === 'pemasukan' ? '+' : '-' }} Rp {{ number_format($rec->jumlah, 0, ',', '.') }}
                                 </td>
                                 <td class="py-4 px-4 text-xs text-slate-600 whitespace-nowrap">
-                                    {{ $rec->dicatat_oleh ?? '-' }}
+                                    {{ $rec->user?->name ?? '-' }}
                                 </td>
                                 <td class="py-4 pl-4 text-center whitespace-nowrap">
                                     <form method="POST" action="/keuangan/{{ $rec->id }}" onsubmit="return confirm('Hapus transaksi ini?')">

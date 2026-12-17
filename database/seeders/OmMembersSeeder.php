@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Angkatan;
+use App\Models\Jabatan;
+use App\Models\SeksiBidang;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -12,20 +15,25 @@ class OmMembersSeeder extends Seeder
     public function run(): void
     {
         $password = Hash::make('password123');
+        $jabPembina = Jabatan::firstOrCreate(['kode' => 'pembina'], ['nama' => 'Pembina OSIS', 'kelompok' => 'pembina']);
+        $jabWarga   = Jabatan::firstOrCreate(['kode' => 'warga'], ['nama' => 'Warga Wikrama', 'kelompok' => 'warga']);
+        $jabDh      = Jabatan::firstOrCreate(['kode' => 'ketua_1'], ['nama' => 'Ketua 1', 'kelompok' => 'dewan_harian']);
+        $jabKetum   = Jabatan::firstOrCreate(['kode' => 'ketua_umum'], ['nama' => 'Ketua Umum', 'kelompok' => 'dewan_harian']);
+        $jabMpr     = Jabatan::firstOrCreate(['kode' => 'anggota_mpr'], ['nama' => 'Anggota MPR', 'kelompok' => 'mpr']);
+        $jabKoor    = Jabatan::firstOrCreate(['kode' => 'koordinator_bidang'], ['nama' => 'Koordinator Bidang', 'kelompok' => 'koordinator_bidang']);
+        $jabSekbid  = Jabatan::firstOrCreate(['kode' => 'anggota_sekbid'], ['nama' => 'Anggota Seksi Bidang', 'kelompok' => 'anggota_sekbid']);
 
         // Pembina OSIS
         User::updateOrCreate(
             ['username' => 'rizal'],
             [
-                'name' => 'Pak Rizal',
-                'email' => 'rizal@smkwikrama.sch.id',
-                'password' => $password,
-                'role' => 'pembina',
-                'jabatan' => 'Pembina OSIS',
-                'bidang' => 0,
-                'angkatan' => 'Pembina',
-                'is_aktif' => 1,
-                'periode' => 'OM 29 - OM 31',
+                'name'            => 'Pak Rizal',
+                'email'           => 'rizal@smkwikrama.sch.id',
+                'password'        => $password,
+                'jabatan_id'      => $jabPembina->id,
+                'seksi_bidang_id' => null,
+                'angkatan_id'     => null,
+                'is_aktif'        => 1,
             ]
         );
 
@@ -33,21 +41,19 @@ class OmMembersSeeder extends Seeder
         User::updateOrCreate(
             ['username' => 'warga1'],
             [
-                'name' => 'Siswa Warga Wikrama',
-                'email' => 'warga1@smkwikrama.sch.id',
-                'password' => $password,
-                'role' => 'warga',
-                'jabatan' => null,
-                'bidang' => 0,
-                'angkatan' => '2025/2026',
-                'is_aktif' => 1,
-                'periode' => null,
+                'name'            => 'Siswa Warga Wikrama',
+                'email'           => 'warga1@smkwikrama.sch.id',
+                'password'        => $password,
+                'jabatan_id'      => $jabWarga->id,
+                'seksi_bidang_id' => null,
+                'angkatan_id'     => null,
+                'is_aktif'        => 1,
             ]
         );
 
         $omData = [
             'OM 29' => [
-                'angkatan' => 'Kelas 12',
+                'angkatan' => 29,
                 'members' => [
                     ['Naufal Abdul Razzaq', 'MPR'],
                     ['Nadifa Aulia Putri', 'MPR'],
@@ -103,7 +109,7 @@ class OmMembersSeeder extends Seeder
                 ],
             ],
             'OM 30' => [
-                'angkatan' => 'Kelas 11',
+                'angkatan' => 30,
                 'members' => [
                     ['Muhamad Fahri Yansyah', 'DH', 'ketum'],
                     ['Cahaya Aghniya Sukmana', 'DH'],
@@ -168,7 +174,7 @@ class OmMembersSeeder extends Seeder
                 ],
             ],
             'OM 31' => [
-                'angkatan' => 'Kelas 10',
+                'angkatan' => 31,
                 'members' => [
                     ['Alya Adriana Yusup', 'DH'],
                     ['Muhammad Dzakwan Nur Aqli', 'DH'],
@@ -237,25 +243,27 @@ class OmMembersSeeder extends Seeder
         $usedUsernames = ['rizal', 'warga1'];
         $usedEmails = ['rizal@smkwikrama.sch.id', 'warga1@smkwikrama.sch.id'];
 
+        $sbMap = SeksiBidang::pluck('id', 'nomor')->toArray();
+
         foreach ($omData as $periode => $group) {
             $prefix = strtolower(str_replace(' ', '', $periode));
+            $ang = Angkatan::firstOrCreate(['nomor' => (int) $group['angkatan']], ['is_aktif' => true]);
+
             foreach ($group['members'] as $idx => $item) {
                 $nama = trim($item[0]);
                 $sekbidRaw = strtoupper(trim($item[1]));
                 $customUsername = $item[2] ?? null;
 
+                $jabatanId = $jabSekbid->id;
+                $seksiBidangId = null;
                 if ($sekbidRaw === 'DH') {
-                    $role = 'dewan_harian';
-                    $jabatan = 'DH';
-                    $bidang = 0;
+                    $jabatanId = $customUsername === 'ketum' ? $jabKetum->id : $jabDh->id;
                 } elseif ($sekbidRaw === 'MPR') {
-                    $role = 'mpr';
-                    $jabatan = 'MPR';
-                    $bidang = 0;
+                    $jabatanId = $jabMpr->id;
                 } else {
                     $bidang = (int) preg_replace('/[^0-9]/', '', $sekbidRaw);
-                    $role = 'koordinator_bidang';
-                    $jabatan = 'Sekbid ' . $bidang;
+                    $seksiBidangId = $sbMap[$bidang] ?? null;
+                    $jabatanId = $jabKoor->id;
                 }
 
                 if ($customUsername) {
@@ -284,15 +292,13 @@ class OmMembersSeeder extends Seeder
                 User::updateOrCreate(
                     ['username' => $username],
                     [
-                        'name' => $nama,
-                        'email' => $email,
-                        'password' => $password,
-                        'role' => $role,
-                        'jabatan' => $jabatan,
-                        'bidang' => $bidang,
-                        'angkatan' => $group['angkatan'],
-                        'is_aktif' => 1,
-                        'periode' => $periode,
+                        'name'            => $nama,
+                        'email'           => $email,
+                        'password'        => $password,
+                        'jabatan_id'      => $jabatanId,
+                        'seksi_bidang_id' => $seksiBidangId,
+                        'angkatan_id'     => $ang->id,
+                        'is_aktif'        => 1,
                     ]
                 );
             }

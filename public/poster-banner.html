@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WIKRAMA-ORBIT | Poster &amp; Banner Resmi OSIS-MPR SMKS Wikrama Bogor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #00175C;
+      --navy-deep: #001042;
+      --sub-blue: #6194D3;
+      --orbit-blue: #3B82F6;
+      --accent: #F54615;
+      --accent-dark: #C2320A;
+      --ink: #1C1C1C;
+      --ink-muted: #4A5568;
+      --paper: #F7F8FA;
+      --desk: #E8ECF2;
+      --white: #FFFFFF;
+      --rule-light: rgba(0, 23, 92, 0.14);
+      --rule-dark: rgba(255, 255, 255, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--desk);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, a {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* Studio Toolbar */
+    .studio-bar {
+      background-color: var(--white);
+      border-bottom: 1px solid var(--rule-light);
+      padding: 14px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .studio-bar__inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .studio-brand__tag {
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .studio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-group {
+      display: inline-flex;
+      background-color: var(--paper);
+      border: 1px solid var(--rule-light);
+      padding: 3px;
+      border-radius: 4px;
+      gap: 2px;
+    }
+
+    .ctrl-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 2px;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .ctrl-btn:hover {
+      background-color: rgba(0, 23, 92, 0.08);
+    }
+
+    .ctrl-btn:active {
+      background-color: rgba(0, 23, 92, 0.14);
+    }
+
+    .ctrl-btn[aria-pressed="true"] {
+      background-color: var(--navy);
+      color: var(--white);
+    }
+
+    .print-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border: 1px solid var(--navy);
+      background-color: var(--navy);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 4px;
+      transition: background-color 150ms ease;
+    }
+
+    .print-btn:hover {
+      background-color: var(--navy-deep);
+    }
+
+    .print-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* Stage */
+    .stage {
+      padding: 36px 20px 64px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* Poster / Banner Canvas */
+    .canvas {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-width: 0;
+      box-shadow: 0 24px 60px rgba(0, 23, 92, 0.16);
+      border-radius: 2px;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    /* Format: Portrait Poster (3:4 editorial ratio) */
+    .canvas[data-format="poster"] {
+      max-width: 820px;
+      min-height: 1080px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      padding: 48px;
+      gap: 36px;
+    }
+
+    /* Format: Landscape Banner (16:9 widescreen) */
+    .canvas[data-format="banner"] {
+      max-width: 1200px;
+      min-height: 675px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      padding: 44px 52px;
+      gap: 28px;
+    }
+
+    /* Theme: Navy Resmi */
+    .canvas[data-theme="navy"] {
+      background-color: var(--navy);
+      color: var(--white);
+    }
+
+    .canvas[data-theme="navy"] .c-muted {
+      color: #D2DCF0;
+    }
+
+    .canvas[data-theme="navy"] .c-rule {
+      border-color: var(--rule-dark);
+    }
+
+    .canvas[data-theme="navy"] .c-accent-text {
+      color: #FF7852;
+    }
+
+    .canvas[data-theme="navy"] .module-item {
+      border-top: 1px solid var(--rule-dark);
+    }
+
+    .canvas[data-theme="navy"] .module-num {
+      color: #8EB2E5;
+    }
+
+    .canvas[data-theme="navy"] .orbit-art {
+      color: rgba(255, 255, 255, 0.12);
+    }
+
+    .canvas[data-theme="navy"] .cta-box {
+      background-color: var(--white);
+      color: var(--navy);
+    }
+
+    .canvas[data-theme="navy"] .cta-box__sub {
+      color: var(--ink-muted);
+    }
+
+    /* Theme: Kertas Editorial */
+    .canvas[data-theme="paper"] {
+      background-color: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule-light);
+    }
+
+    .canvas[data-theme="paper"] .c-muted {
+      color: var(--ink-muted);
+    }
+
+    .canvas[data-theme="paper"] .c-rule {
+      border-color: var(--rule-light);
+    }
+
+    .canvas[data-theme="paper"] .c-accent-text {
+      color: var(--accent-dark);
+    }
+
+    .canvas[data-theme="paper"] .module-item {
+      border-top: 1px solid var(--rule-light);
+    }
+
+    .canvas[data-theme="paper"] .module-num {
+      color: var(--navy);
+    }
+
+    .canvas[data-theme="paper"] .orbit-art {
+      color: rgba(0, 23, 92, 0.08);
+    }
+
+    .canvas[data-theme="paper"] .cta-box {
+      background-color: var(--navy);
+      color: var(--white);
+    }
+
+    .canvas[data-theme="paper"] .cta-box__sub {
+      color: #D2DCF0;
+    }
+
+    /* Architectural Orbital Motif (derived directly from WIKRAMA-ORBIT logo) */
+    .orbit-art {
+      position: absolute;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .canvas[data-format="poster"] .orbit-art {
+      right: -180px;
+      top: 110px;
+      width: 620px;
+      height: 620px;
+    }
+
+    .canvas[data-format="banner"] .orbit-art {
+      right: -120px;
+      top: -90px;
+      width: 580px;
+      height: 580px;
+    }
+
+    .canvas > *:not(.orbit-art) {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header Strip */
+    .poster-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid;
+    }
+
+    .logo-lockup {
+      display: flex;
+      align-items: center;
+      color: inherit;
+      width: 100%;
+      max-width: 320px;
+      min-width: 0;
+    }
+
+    .logo-lockup svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .org-meta {
+      text-align: right;
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 600;
+    }
+
+    /* Main Content Area */
+    .poster-main {
+      display: grid;
+      gap: 36px;
+      align-content: space-between;
+      min-width: 0;
+    }
+
+    .canvas[data-format="banner"] .poster-main {
+      grid-template-columns: 1.25fr 1fr;
+      align-items: end;
+      gap: 48px;
+    }
+
+    .headline-block {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .kicker {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .headline {
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.04;
+    }
+
+    .canvas[data-format="poster"] .headline {
+      font-size: clamp(40px, 6.2vw, 66px);
+      max-width: 13ch;
+    }
+
+    .canvas[data-format="banner"] .headline {
+      font-size: clamp(34px, 4.2vw, 54px);
+      max-width: 14ch;
+    }
+
+    .headline em {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .lead {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.6;
+      max-width: 46ch;
+    }
+
+    .accent-rule {
+      width: 64px;
+      height: 4px;
+      background-color: var(--accent);
+    }
+
+    /* Modules List (Asymmetric Editorial Index, not generic cards) */
+    .modules-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .modules-heading {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modules-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+    }
+
+    .canvas[data-format="poster"] .modules-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 32px;
+    }
+
+    .canvas[data-format="banner"] .modules-list {
+      grid-template-columns: 1fr;
+    }
+
+    .module-item {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 12px;
+      padding: 14px 0;
+      align-items: baseline;
+    }
+
+    .module-item > div {
+      min-width: 0;
+    }
+
+    .canvas[data-format="banner"] .module-item {
+      padding: 10px 0;
+    }
+
+    .module-num {
+      font-size: 13px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .module-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .module-desc {
+      margin: 3px 0 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    /* Footer Strip */
+    .poster-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-top: 24px;
+      border-top: 1px solid;
+    }
+
+    .cta-box {
+      padding: 14px 22px;
+      border-radius: 3px;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cta-box__title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .cta-box__sub {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 38ch;
+    }
+
+    @media (max-width: 820px) {
+      .studio-bar {
+        padding: 12px 16px;
+      }
+
+      .studio-controls {
+        width: 100%;
+      }
+
+      .ctrl-group {
+        width: 100%;
+        display: flex;
+      }
+
+      .ctrl-btn {
+        flex: 1;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      .print-btn {
+        width: 100%;
+      }
+
+      .stage {
+        padding: 16px 12px 40px;
+      }
+
+      .canvas[data-format="poster"],
+      .canvas[data-format="banner"] {
+        padding: 26px 20px;
+        min-height: auto;
+        gap: 24px;
+      }
+
+      .canvas[data-format="poster"] .headline,
+      .canvas[data-format="banner"] .headline {
+        font-size: clamp(28px, 7.2vw, 48px);
+        max-width: 100%;
+      }
+
+      .lead {
+        font-size: 15px;
+      }
+
+      .canvas[data-format="banner"] .poster-main,
+      .canvas[data-format="poster"] .modules-list {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .org-meta {
+        text-align: left;
+      }
+
+      .canvas[data-format="poster"] .orbit-art,
+      .canvas[data-format="banner"] .orbit-art {
+        width: 320px;
+        height: 320px;
+        right: -120px;
+        top: 60px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+
+    @media print {
+      body {
+        background: none;
+      }
+      .studio-bar {
+        display: none;
+      }
+      .stage {
+        padding: 0;
+      }
+      .canvas {
+        box-shadow: none;
+        max-width: none !important;
+        width: 100%;
+        border-radius: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-bar">
+    <div class="studio-bar__inner">
+      <div class="studio-brand">
+        <span>WIKRAMA-ORBIT</span>
+        <span class="studio-brand__tag">Studio Poster &amp; Banner</span>
+      </div>
+      <div class="studio-controls">
+        <div class="ctrl-group" role="group" aria-label="Pilih format">
+          <button type="button" class="ctrl-btn" data-set-format="poster" aria-pressed="true">Poster 3:4</button>
+          <button type="button" class="ctrl-btn" data-set-format="banner" aria-pressed="false">Banner 16:9</button>
+        </div>
+        <div class="ctrl-group" role="group" aria-label="Pilih warna latar">
+          <button type="button" class="ctrl-btn" data-set-theme="navy" aria-pressed="true">Navy Resmi</button>
+          <button type="button" class="ctrl-btn" data-set-theme="paper" aria-pressed="false">Kertas Editorial</button>
+        </div>
+        <button type="button" class="print-btn" id="printTrigger">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <article class="canvas" id="posterCanvas" data-format="poster" data-theme="navy" aria-label="Poster Banner WIKRAMA-ORBIT">
+      <!-- Architectural orbital geometry derived from official WIKRAMA-ORBIT mark -->
+      <svg class="orbit-art" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+        <circle cx="200" cy="200" r="64" stroke="currentColor" stroke-width="1.5"/>
+        <ellipse cx="200" cy="200" rx="176" ry="78" transform="rotate(-24 200 200)" stroke="currentColor" stroke-width="1.8"/>
+        <ellipse cx="200" cy="200" rx="176" ry="78" transform="rotate(24 200 200)" stroke="currentColor" stroke-width="1.2"/>
+        <circle cx="348" cy="134" r="7" fill="#F54615"/>
+      </svg>
+
+      <div class="poster-header c-rule">
+        <div class="logo-lockup">
+          <svg fill="none" viewBox="0 0 360 44" role="img" aria-label="Logo WIKRAMA-ORBIT">
+            <g fill="currentColor">
+              <circle cx="22" cy="22" r="7" fill="currentColor"/>
+              <ellipse cx="22" cy="22" rx="18" ry="8" transform="rotate(-24 22 22)" stroke="currentColor" stroke-width="2.2" fill="none"/>
+              <ellipse cx="22" cy="22" rx="18" ry="8" transform="rotate(24 22 22)" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.55" fill="none"/>
+              <circle cx="37" cy="15" r="2.8" fill="#3B82F6"/>
+              <text x="52" y="30" font-family="Manrope, sans-serif" font-weight="800" font-size="23" letter-spacing="-0.02em">WIKRAMA</text>
+              <text x="166" y="30" font-family="Manrope, sans-serif" font-weight="400" font-size="23" letter-spacing="0.02em">-ORBIT</text>
+            </g>
+          </svg>
+        </div>
+        <div class="org-meta c-muted">
+          <div>OSIS &amp; MPR</div>
+          <div>SMKS Wikrama Bogor</div>
+        </div>
+      </div>
+
+      <div class="poster-main">
+        <section class="headline-block">
+          <p class="kicker c-accent-text">Platform Organisasi Siswa</p>
+          <h1 class="headline">
+            Satu jalur kerja untuk <em>gerak</em> bersama OSIS dan MPR.
+          </h1>
+          <div class="accent-rule" aria-hidden="true"></div>
+          <p class="lead c-muted">
+            WIKRAMA-ORBIT menyatukan pengelolaan 10 Seksi Bidang, pencatatan Gerakan Disiplin Siswa, pemungutan suara acara langsung, dan penyaluran aspirasi warga sekolah dalam satu sistem terstruktur.
+          </p>
+        </section>
+
+        <section class="modules-section" aria-label="Ruang lingkup platform">
+          <h2 class="modules-heading c-muted">Ruang lingkup di dalam sistem</h2>
+          <ol class="modules-list">
+            <li class="module-item">
+              <span class="module-num">01</span>
+              <div>
+                <h3 class="module-title">10 Seksi Bidang</h3>
+                <p class="module-desc c-muted">Struktur pengurus dan program kerja tiap sekbid terdokumentasi rapi.</p>
+              </div>
+            </li>
+            <li class="module-item">
+              <span class="module-num">02</span>
+              <div>
+                <h3 class="module-title">Gerakan Disiplin Siswa (GDS)</h3>
+                <p class="module-desc c-muted">Jadwal piket, absensi petugas, dan rekap pelanggaran harian.</p>
+              </div>
+            </li>
+            <li class="module-item">
+              <span class="module-num">03</span>
+              <div>
+                <h3 class="module-title">Live Event Voting</h3>
+                <p class="module-desc c-muted">Pemilihan dan jajak pendapat acara sekolah secara langsung.</p>
+              </div>
+            </li>
+            <li class="module-item">
+              <span class="module-num">04</span>
+              <div>
+                <h3 class="module-title">Aspirasi Warga Sekolah</h3>
+                <p class="module-desc c-muted">Kanal terbuka bagi siswa untuk mengirim usulan dan masukan.</p>
+              </div>
+            </li>
+            <li class="module-item">
+              <span class="module-num">05</span>
+              <div>
+                <h3 class="module-title">Monitoring &amp; Keuangan</h3>
+                <p class="module-desc c-muted">Pantauan progres kegiatan kanban serta laporan kas organisasi.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <footer class="poster-footer c-rule">
+        <div class="cta-box">
+          <span class="cta-box__title">Masuk ke Portal WIKRAMA-ORBIT</span>
+          <span class="cta-box__sub">Gunakan akun warga sekolah atau akun pengurus OSIS-MPR</span>
+        </div>
+        <div class="footer-note c-muted">
+          Terbuka untuk seluruh warga SMKS Wikrama Bogor dalam melihat program kerja, event aktif, dan menyampaikan aspirasi.
+        </div>
+      </footer>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('posterCanvas');
+      const formatButtons = document.querySelectorAll('[data-set-format]');
+      const themeButtons = document.querySelectorAll('[data-set-theme]');
+      const printBtn = document.getElementById('printTrigger');
+
+      function setActive(buttons, attr, value) {
+        buttons.forEach((btn) => {
+          const isMatch = btn.getAttribute(attr) === value;
+          btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+      }
+
+      formatButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-set-format');
+          canvas.setAttribute('data-format', next);
+          setActive(formatButtons, 'data-set-format', next);
+        });
+      });
+
+      themeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.getAttribute('data-set-theme');
+          canvas.setAttribute('data-theme', next);
+          setActive(themeButtons, 'data-set-theme', next);
+        });
+      });
+
+      printBtn.addEventListener('click', () => {
+        window.print();
+      });
+    })();
+  </script>
+</body>
+</html>

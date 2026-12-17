@@ -44,7 +44,7 @@
                     <td>{{ $item->kategori }}</td>
                     <td class="text-right">{{ number_format($item->jumlah, 0, ',', '.') }}</td>
                     <td>{{ $item->keterangan }}</td>
-                    <td>{{ $item->dicatat_oleh }}</td>
+                    <td>{{ $item->user?->name ?? '-' }}</td>
                 </tr>
             @empty
                 <tr>

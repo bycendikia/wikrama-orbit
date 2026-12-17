@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Jabatan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,10 @@ class AuthController extends Controller
             return back()->withErrors(['username' => 'Username tidak terdaftar!'])->withInput();
         }
 
+        if (!$user->is_aktif) {
+            return back()->withErrors(['username' => 'Akun Anda sedang dinonaktifkan. Hubungi Pembina atau Sekretaris Umum.'])->withInput();
+        }
+
         // Step 2: verify password
         if (!Auth::attempt(['username' => $request->username, 'password' => $request->password])) {
             return back()->withErrors(['password' => 'Password salah!'])->withInput();
@@ -37,11 +42,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        if (Auth::user()->role === 'warga') {
-            return redirect('/aspirasi')->with('success', 'Selamat datang di WIKRAMA-ORBIT! Anda dapat menyampaikan aspirasi dan mengikuti Live Events.');
-        }
-
-        return redirect('/dashboard')->with('success', 'Selamat datang di WIKRAMA-ORBIT.');
+        return redirect('/home')->with('success', 'Selamat datang di WIKRAMA-ORBIT!');
     }
 
     // Registration restricts self-signup accounts to the school domain and warga role.
@@ -55,22 +56,26 @@ class AuthController extends Controller
     {
         $request->validate(
             [
-                'name'     => 'required|min:3',
-                'email'    => 'required|email|unique:users,email|regex:/@smkwikrama\.sch\.id$/',
-                'username' => 'required|min:4|max:8|unique:users,username',
-                'password' => 'required|min:8|max:15|confirmed',
+                'name'          => 'required|min:3',
+                'email'         => 'required|email|unique:users,email|regex:/@smkwikrama\.sch\.id$/',
+                'username'      => 'required|min:4|max:20|unique:users,username|alpha_dash',
+                'jenis_kelamin' => 'required|in:L,P',
+                'password'      => 'required|min:8|max:15|confirmed',
             ],
             [
                 'email.regex' => 'Email harus menggunakan domain @smkwikrama.sch.id',
             ]
         );
 
+        $wargaJabatanId = Jabatan::where('kode', 'warga')->value('id');
+
         User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'username' => $request->username,
-            'password' => Hash::make($request->password),
-            'role'     => 'warga',
+            'name'          => $request->name,
+            'email'         => $request->email,
+            'username'      => $request->username,
+            'jenis_kelamin' => $request->jenis_kelamin,
+            'password'      => Hash::make($request->password),
+            'jabatan_id'    => $wargaJabatanId,
         ]);
 
         return redirect('/login')->with('success', 'Registrasi berhasil, silakan login.');

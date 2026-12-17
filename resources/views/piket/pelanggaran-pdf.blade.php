@@ -87,10 +87,10 @@
                     <td style="text-align:center;">{{ $i + 1 }}</td>
                     <td>{{ $p->tanggal?->format('d/m/Y') }}</td>
                     <td>{{ $p->jam ? substr($p->jam, 0, 5) : '-' }}</td>
-                    <td>{{ $p->nis ?? '-' }}</td>
-                    <td><strong>{{ $p->nama_siswa }}</strong></td>
-                    <td>{{ $p->rombel ?: $p->kelas }}</td>
-                    <td>{{ $p->rayon ?? '-' }}</td>
+                    <td>{{ $p->murid?->nis ?? '-' }}</td>
+                    <td><strong>{{ $p->murid?->nama ?? '-' }}</strong></td>
+                    <td>{{ $p->murid?->rombel?->nama ?? '-' }}</td>
+                    <td>{{ $p->murid?->rayon?->nama ?? '-' }}</td>
                     <td>
                         @if($p->kategori)
                             <div style="font-size:8px;color:#475569;">{{ $p->kategori }}</div>
@@ -100,7 +100,7 @@
                     <td style="text-align:center;">{{ ($p->menit_keterlambatan ?? 0) > 0 ? $p->menit_keterlambatan . ' mnt' : '-' }}</td>
                     <td>{{ $p->status ?? 'Menunggu' }}</td>
                     <td>
-                        <div>{{ $p->petugas_osis ?: $p->dicatat_oleh }}</div>
+                        <div>{{ $p->dicatatOleh?->name ?? '-' }}</div>
                         @if($p->catatan_kesiswaan)
                             <div style="font-size:8px;color:#334155;">PS: {{ $p->catatan_kesiswaan }}</div>
                         @elseif($p->keterangan_tambahan)
